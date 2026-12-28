@@ -200,3 +200,10 @@ pyrightconfig.json
 *.xhtml
 
 # End of https://www.toptal.com/developers/gitignore/api/python,web,jupyternotebooks
+
+# Track application frontend sources
+!/index.html
+!/view/
+!/view/*.html
+!/view/*.css
+!/view/*.js
