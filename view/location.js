@@ -100,7 +100,8 @@ routeButton.addEventListener("click", async () => {
     if (request !== routeRequest) return;
     duration.textContent = Math.ceil(route.summary.duration / 60000) + "분";
     const eta = new Date(Date.now() + route.summary.duration);
-    arrivalParking.textContent = parkingForecastAt(eta, Number(destination.value)) + "대";
+    const predicted = await parkingForecastAt(eta, Number(destination.value));
+    arrivalParking.textContent = predicted == null ? "예측 없음" : predicted + "대";
     arrivalParkingTime.textContent = minuteLabel(Math.floor(koreaMinute(eta) / 10) * 10) + " 기준 · 예시 예측";
     arrival.textContent = eta.toLocaleTimeString("ko-KR", {timeZone:"Asia/Seoul",hour:"2-digit",minute:"2-digit"});
     routeStatus.textContent = "네이버 지도 자동차 경로";

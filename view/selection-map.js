@@ -12,7 +12,6 @@ theme.addEventListener("change",()=>setMapTheme(theme.checked?"dark":"light"));
 const routes = [
   {name:"2호선",color:"#009b62",station:0,line:0,points:[[490,78],[790,78],[850,138],[850,385],[790,445],[550,445],[490,385],[490,78]],target:[690,445]},
   {name:"신분당선",color:"#ae263d",station:0,line:1,points:[[690,275],[690,570]],target:[690,445]},
-  {name:"5호선",color:"#8952b3",station:1,line:0,points:[[45,165],[220,165],[290,235],[390,235],[480,145],[920,145]],target:[290,235]},
   {name:"9호선",color:"#aa8a45",station:1,line:1,points:[[45,300],[225,300],[290,235],[390,235],[520,365],[920,365]],target:[290,235]}
 ];
 const grayLines = [
