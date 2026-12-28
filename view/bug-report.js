@@ -12,13 +12,17 @@ toggle.addEventListener("change", () => applyTheme(toggle.checked ? "dark" : "li
 const form = document.querySelector("#bug-form");
 const history = document.querySelector("#bug-history");
 const status = document.querySelector("#bug-status");
-const storageKey = "station-parking-bug-drafts";
-function readReports() {
-  try { return JSON.parse(localStorage.getItem(storageKey) || "[]"); } catch { return []; }
+let saved = [];
+async function loadRecords(client) {
+  const {data,error}=await client.from("bug_reports").select("*").order("created_at",{ascending:false});
+  if(error)throw error;
+  const states={received:"접수",in_progress:"처리 중",resolved:"처리 완료"};
+  saved=data.map(row=>({...row,createdAt:row.created_at,replyEmail:row.reply_email,email:row.reply_email,status:states[row.status]}));
+  renderReports();
 }
 function renderReports() {
   history.replaceChildren();
-  const reports = readReports();
+  const reports = saved;
   if (!reports.length) {
     history.textContent = "저장한 신고가 없습니다.";
     return;
@@ -40,7 +44,7 @@ function renderReports() {
     history.append(item);
   });
 }
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
   const value = id => document.querySelector("#" + id).value.trim();
   const report = { id: crypto.randomUUID(), status: "접수", area: value("area"), email: value("reply-email"), subject: value("subject"), description: value("description"), steps: value("steps"), environment: value("environment"), createdAt: new Date().toISOString() };
@@ -49,14 +53,21 @@ form.addEventListener("submit", event => {
     return;
   }
   try {
-    localStorage.setItem(storageKey, JSON.stringify([report, ...readReports()]));
+    const client=await Transit.userClient();
+    const payload={area:report.area,subject:report.subject,description:report.description,steps:report.steps,environment:report.environment,reply_email:report.email};
+    const {error}=await client.from("bug_reports").insert(payload);
+    if(error)throw error;
     form.reset();
-    renderReports();
+    await loadRecords(client);
     status.textContent = "오류 신고가 접수되었습니다.";
-  } catch {
-    status.textContent = "브라우저 저장 공간을 사용할 수 없습니다.";
+  } catch (error) {
+    status.textContent = error.message;
   }
 });
 renderReports();
 
-window.addEventListener("storage", event => { if (event.key === storageKey) renderReports(); });
+Transit.db().then(async c=>{
+  const {data,error}=await c.auth.getSession();
+  if(error)throw error;
+  if(data.session)await loadRecords(c);
+}).catch(error=>{status.textContent=error.message;});

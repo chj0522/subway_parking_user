@@ -1,42 +1,60 @@
-// 시간대별 예시 데이터이며, 실제 예측 API 연결 전 화면 확인용입니다.
-const predictions = {
-  "08": { stations: [[4200, 8650], [2900, 6100]], parking: [34, 52] },
-  "12": { stations: [[3610, 3840], [2150, 2380]], parking: [78, 116] },
-  "18": { stations: [[8840, 4610], [7200, 3140]], parking: [22, 39] },
-  "21": { stations: [[3950, 2600], [1820, 1340]], parking: [102, 148] }
-};
 const stations = [
-  { name: "강남역", lines: [["2호선", "#009b62"], ["신분당선", "#ad2437"]] },
-  { name: "여의도역", lines: [["5호선", "#8854a8"], ["9호선", "#967b3e"]] }
+  { name: "강남역", lines: [["신분당선", "#ad2437"]] },
+  { name: "여의도역", lines: [["9호선", "#967b3e"]] }
 ];
 const parking = [
   { name: "한강공원 제1주차장", capacity: 120 },
   { name: "한강공원 제3주차장", capacity: 180 }
 ];
-const format = value => value.toLocaleString("ko-KR");
+const format = value => value == null ? "—" : Math.round(value).toLocaleString("ko-KR");
 const stationCards = document.querySelector("#stations");
 const parkingCards = document.querySelector("#parking");
 const parkingTime = document.querySelector("#parking-time");
 const stationTime = document.querySelector("#station-time");
 const forecastSlider = parkingTime || stationTime;
-const forecastAnchors = [
-  [0, [[0, 0], [0, 0]], [110, 165]],
-  [5, [[320, 210], [180, 140]], [108, 160]],
-  ...Object.entries(predictions).map(([hour, data]) => [Number(hour), data.stations, data.parking]),
-  [24, [[0, 0], [0, 0]], [110, 165]]
-];
-
+const stationStore = new Map();
+const apiStore = new Map();
+const parkingStore = new Map();
+const dateToday = Transit.date();
+const lineGroups = [["gangnam-sinbundang"],["yeouido-9"]];
+const parkingIds = ["parking-1","parking-3"];
+let dataStatus = "데이터를 불러오는 중입니다.";
+function latest(rows, key) {
+  const map=new Map();
+  for(const row of rows) {
+    const id=key(row), old=map.get(id);
+    if (!old || !old.generated_at || Date.parse(old.generated_at)<Date.parse(row.generated_at)) map.set(id,row);
+  }
+  return map;
+}
+async function loadDay(day, isParking) {
+  if (!isParking) {
+    stationStore.set(day,latest(await Transit.rows("station_latest_prediction",day),r=>r.station_line_id+":"+Transit.minute(r.target_at)));
+    return;
+  }
+  parkingStore.set(day,latest(await Transit.rows("parking_prediction",day),r=>r.parking_id+":"+Transit.minute(r.target_at)));
+}
 function forecastAt(minute) {
-  const hour = minute / 60;
-  const right = forecastAnchors.findIndex(anchor => anchor[0] >= hour);
-  const upper = forecastAnchors[Math.max(0, right)];
-  const lower = forecastAnchors[Math.max(0, right - 1)];
-  const fraction = upper[0] === lower[0] ? 0 : (hour - lower[0]) / (upper[0] - lower[0]);
-  const interpolate = (a, b) => Math.round(a + (b - a) * fraction);
+  const hour = Math.floor(minute/60)*60;
+  const slot = Math.floor(minute/10)*10;
   return {
-    stations: lower[1].map((pair, index) => pair.map((value, direction) => interpolate(value, upper[1][index][direction]))),
-    parking: lower[2].map((value, index) => interpolate(value, upper[2][index]))
+    stations: lineGroups.map(ids => ["boarding","alighting"].map((key,i)=>{
+      const values=ids.map(id=>stationStore.get(dateToday)?.get(id+":"+hour)?.[key] ?? apiStore.get(id+":"+hour)?.[i]);
+      return values.every(Number.isFinite)?values.reduce((a,b)=>a+b,0):null;
+    })),
+    parking: parkingIds.map(id=>parkingStore.get(dateToday)?.get(id+":"+slot)?.available ?? null)
   };
+}
+async function previewModel(button) {
+  const slot=Math.floor(Number(time.value)/60)*60;
+  const ids=lineGroups[Number(selectedStation)];
+  button.disabled=true;
+  try {
+    const previews=await Promise.all(ids.map(async id=>[id,await Transit.model(Transit.lines.find(line=>line.id===id),dateToday,slot/60)]));
+    for(const [id,values] of previews)apiStore.set(id+":"+slot,values);
+    dataStatus="모델 API 미리보기입니다.";
+  } catch(error) {dataStatus=error.message;}
+  render();
 }
 
 function koreaMinute(date = new Date()) {
@@ -46,8 +64,10 @@ function koreaMinute(date = new Date()) {
 function minuteLabel(minute) {
   return String(Math.floor(minute / 60) % 24).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
 }
-function parkingForecastAt(date, index) {
-  return forecastAt(Math.floor(koreaMinute(date) / 10) * 10).parking[index];
+async function parkingForecastAt(date, index) {
+  const day=Transit.date(date);
+  if (!parkingStore.has(day)) await loadDay(day,true);
+  return parkingStore.get(day)?.get(parkingIds[index]+":"+Math.floor(koreaMinute(date)/10)*10)?.available ?? null;
 }
 const time = forecastSlider;
 function updateForecastTime() {
@@ -61,6 +81,7 @@ function refreshParkingNow() {
   if (!parkingTime) return;
   parkingTime.value = Math.floor(koreaMinute() / 10) * 10;
   updateForecastTime();
+  loadDay(dateToday,true).then(()=>{dataStatus="예측 데이터가 없습니다.";render();}).catch(error=>{dataStatus=error.message;render();});
 }
 let previousParking = null;
 let parkingGaugeFrame = 0;
@@ -71,7 +92,7 @@ function arrivalBoard(station, index) {
   const directions = index === 0 ? [["내선", "외선"], ["상선", "하선"]] : [["상선", "하선"], ["상선", "하선"]];
   return `<section class="arrival-board"><div class="arrival-heading"><h4>현재 기준 다음 열차</h4><span>예시 운행 · <time>${arrivalClock.format(now)}</time></span></div><div class="arrival-grid">${station.lines.map(([name, color], lineIndex) =>
     `<div class="arrival-line"><span class="line" style="background:${color}">${name}</span>${directions[lineIndex].map((direction, directionIndex) => {
-      const { remaining, arrival } = nextExampleArrival(index, lineIndex, directionIndex, now);
+      const { remaining, arrival } = nextExampleArrival(index, lineIndex + 1, directionIndex, now);
       const label = remaining === 0 ? "도착" : remaining < 60 ? `${remaining}초 후` : `${Math.floor(remaining / 60)}분 ${remaining % 60}초 후`;
       return `<div class="arrival-row"><span>${direction}</span><div class="arrival-result"><strong>${label}</strong><time>${arrivalClock.format(arrival)}</time></div></div>`;
     }).join("")}</div>`
@@ -151,16 +172,13 @@ function renderOverview() {
   if (!summary) return;
   const indices = [Number(selectedStation)];
   document.querySelector("#overview-title").textContent = stations[indices[0]].name + " 시간대별 이용 현황";
-  const totals = hour => indices.reduce(([boarding, alighting], index) => [
-    boarding + forecastAt(hour).stations[index][0],
-    alighting + forecastAt(hour).stations[index][1]
-  ], [0, 0]);
+  const totals = hour => forecastAt(hour).stations[indices[0]];
   const [boarding, alighting] = totals(Number(time.value));
-  summary.innerHTML = [["예측 승차", boarding], ["예측 하차", alighting], ["전체 이용 인원", boarding + alighting]].map(([label, value]) =>
+  summary.innerHTML = [["예측 승차", boarding], ["예측 하차", alighting], ["전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
     `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>명</small></strong></div>`
   ).join("");
-  const hours = Array.from({length: 20}, (_, index) => (index + 5) * 60);
-  const max = Math.max(...hours.flatMap(totals));
+  const hours = Array.from({length: 19}, (_, index) => (index + 5) * 60);
+  const max = Math.max(1,...hours.flatMap(totals));
   document.querySelector("#forecast-chart").innerHTML = hours.map(hour => {
     const [up, down] = totals(hour);
     return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="하차 ${format(down)}명"></div></div><span>${minuteLabel(hour)}</span></div>`;
@@ -172,17 +190,28 @@ function renderParkingOverview() {
   if (!summary) return;
   const index = Number(selectedParking);
   const lot = parking[index];
+  const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
+  if (!record) {
+    summary.textContent=dataStatus;
+    document.querySelector("#parking-chart").replaceChildren();
+    return;
+  }
   const available = forecastAt(Number(time.value)).parking[index];
   document.querySelector("#parking-overview-title").textContent = lot.name + " 시간대별 현황";
-  summary.innerHTML = [["주차 가능", available], ["예상 주차 차량", lot.capacity - available], ["예시 전체 대수", lot.capacity]].map(([label, value]) =>
+  summary.innerHTML = [["주차 가능", available], ["예상 주차 차량", record.capacity - available], ["전체 대수", record.capacity]].map(([label, value]) =>
     `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>대</small></strong></div>`
   ).join("");
   document.querySelector("#parking-chart").innerHTML = Array.from({length: 24}, (_, index) => index * 60).map(hour => {
     const amount = forecastAt(hour).parking[index];
-    return `<div class="chart-group ${hour === Math.floor(Number(time.value) / 60) * 60 ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${amount / lot.capacity * 100}%" title="${amount}대"></div></div><span>${minuteLabel(hour)}</span></div>`;
+    return `<div class="chart-group ${hour === Math.floor(Number(time.value) / 60) * 60 ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${amount / (parkingStore.get(dateToday)?.get(parkingIds[index]+":"+hour)?.capacity || record.capacity) * 100}%" title="${amount}대"></div></div><span>${minuteLabel(hour)}</span></div>`;
   }).join("");
 }
 
+function escapeMessage(message) {
+  const text=document.createElement("span");
+  text.textContent=message;
+  return text.innerHTML;
+}
 function render() {
   refreshArrivals();
   renderOverview();
@@ -191,20 +220,40 @@ function render() {
   if (stationCards) stationCards.innerHTML = stations.map((station, index) => {
     if (Number(selectedStation) !== index) return "";
     const [boarding, alighting] = data.stations[index];
+    const missing=boarding==null||alighting==null;
+    const livePreview=lineGroups[index].some(id=>apiStore.has(id+":"+Math.floor(Number(time.value)/60)*60));
+    if(missing) return `<article class="station-panel"><h3>${station.name}</h3><p>${escapeMessage(dataStatus)}</p><button id="preview-model" type="button">모델 API로 조회</button></article>`;
     return `<article class="station-panel" data-station="${index}">
       <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name}</h3>
       <div class="lines">${station.lines.map(([name, color]) => `<span class="line" style="background:${color}">${name}</span>`).join("")}</div>
-      ${stationScene(boarding, alighting)}
+      ${livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
       <div class="metrics">
         <div class="metric"><div class="label">예측 승차 인원</div><div class="value">${format(boarding)}<span class="unit">명</span></div></div>
         <div class="metric"><div class="label">예측 하차 인원</div><div class="value">${format(alighting)}<span class="unit">명</span></div></div>
       </div>
     </article>`;
   }).join("");
+  if (stationCards && Number(selectedStation) === 1) {
+    const hour=Math.floor(Number(time.value)/60)*60;
+    const published=stationStore.get(dateToday)?.get("yeouido-5:"+hour);
+    if(published){
+      const card=document.createElement("article");
+      card.className="station-panel";
+      const title=document.createElement("h3");
+      title.textContent="여의도역 5호선 · 팀원 게시 예측";
+      const figures=document.createElement("p");
+      figures.textContent=`승차 ${format(published.boarding)}명 · 하차 ${format(published.alighting)}명`;
+      card.append(title,figures);
+      stationCards.append(card);
+    }
+  }
   if (parkingCards) parkingCards.innerHTML = parking.map((lot, index) => {
     if (Number(selectedParking) !== index) return "";
+    const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
+    if(!record)return `<article class="parking-panel"><h3>${lot.name}</h3><p>${escapeMessage(dataStatus)}</p></article>`;
+    const capacity=record.capacity;
     const available = data.parking[index];
-    const percentage = Math.round(available / lot.capacity * 100);
+    const percentage = Math.round(available / capacity * 100);
     const prior = previousParking?.index === index ? previousParking.available : null;
     previousParking = { index, available };
     const difference = prior === null ? 0 : prior - available;
@@ -212,19 +261,15 @@ function render() {
       <h3>${lot.name}</h3>
       <div class="label">예측 주차 가능 대수</div>
       <div class="value parking-value">${format(available)}<span class="unit">대</span></div>
-      ${parkingScene(available, lot.capacity, prior)}
+      ${parkingScene(available, capacity, prior)}
       <div class="vehicle-change" role="status">${difference > 0 ? `입차 예측 ↑ ${format(difference)}대` : difference < 0 ? `출차 예측 ↓ ${format(-difference)}대` : "선택 시간대 주차 현황"}</div>
       <div class="track" role="meter" aria-label="예상 여유 비율" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:${percentage}%"></div></div>
-      <div class="detail"><span>예상 여유 <span class="parking-percentage">${percentage}%</span></span><span>예시 전체 ${lot.capacity}대</span></div>
+      <div class="detail"><span>예상 여유 <span class="parking-percentage">${percentage}%</span></span><span>전체 ${capacity}대</span></div>
     </article>`;
   }).join("");
   if (parkingCards) animateParkingGauge();
-  const table = document.querySelector("#admin-data");
-  if (table) {
-    const stationRows = stations.map((station, index) => `<tr><td>${station.name}</td><td>승차</td><td>${format(data.stations[index][0])}명</td><td>예시</td></tr><tr><td>${station.name}</td><td>하차</td><td>${format(data.stations[index][1])}명</td><td>예시</td></tr>`);
-    const parkingRows = parking.map((lot, index) => `<tr><td>${lot.name}</td><td>주차 가능</td><td>${format(data.parking[index])}대</td><td>예시</td></tr>`);
-    table.innerHTML = (stationCards ? stationRows : parkingRows).join("");
-  }
+  document.querySelector("#preview-model")?.addEventListener("click",event=>previewModel(event.currentTarget));
+
 }
 function animateParkingGauge() {
   cancelAnimationFrame(parkingGaugeFrame);
@@ -278,6 +323,7 @@ if (forecastSlider) {
   else {
     stationTime.value = Math.max(300, Math.floor(koreaMinute() / 60) * 60);
     updateForecastTime();
+    loadDay(dateToday,false).then(()=>{dataStatus="게시된 예측이 없습니다.";render();}).catch(error=>{dataStatus=error.message;render();});
   }
 }
 if (stationCards) setInterval(refreshArrivals, 1000);

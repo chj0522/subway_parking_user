@@ -9,17 +9,16 @@ try { if (localStorage.getItem("station-theme") === "light") theme = "light"; } 
 setTheme(theme);
 themeToggle.addEventListener("change", () => setTheme(themeToggle.checked ? "dark" : "light"));
 
-const noticeKey = "station-parking-notices";
-function readNotices() {
-  try { return JSON.parse(localStorage.getItem(noticeKey) || "[]"); } catch { return []; }
-}
 const formatter = new Intl.DateTimeFormat("ko-KR", {
   timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
 });
 const list = document.querySelector("#notice-items");
-function renderNotices() {
+async function renderNotices() {
 list.replaceChildren();
-const notices = readNotices();
+const c=await Transit.db();
+const {data,error}=await c.from("notices").select("category,title,content,created_at").eq("published",true).order("created_at",{ascending:false});
+if(error)throw error;
+const notices=data.map(row=>({...row,createdAt:row.created_at}));
 if (!notices.length) list.textContent = "게시된 공지사항이 없습니다.";
 notices.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(notice => {
   const item = document.createElement("details");
@@ -42,5 +41,4 @@ notices.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(not
 });
 
 }
-renderNotices();
-window.addEventListener("storage", event => { if (event.key === noticeKey) renderNotices(); });
+renderNotices().catch(error=>{list.textContent=error.message;});

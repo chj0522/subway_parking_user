@@ -12,14 +12,17 @@ themeToggle.addEventListener("change", () => setTheme(themeToggle.checked ? "dar
 const form = document.querySelector("#contact-form");
 const history = document.querySelector("#contact-history");
 const status = document.querySelector("#contact-status");
-const storageKey = "station-parking-contact-drafts";
-
-function readDrafts() {
-  try { return JSON.parse(localStorage.getItem(storageKey) || "[]"); } catch { return []; }
+let saved = [];
+async function loadRecords(client) {
+  const {data,error}=await client.from("inquiries").select("*").order("created_at",{ascending:false});
+  if(error)throw error;
+  const states={received:"접수",in_progress:"처리 중",resolved:"처리 완료"};
+  saved=data.map(row=>({...row,createdAt:row.created_at,replyEmail:row.reply_email,email:row.reply_email,status:states[row.status]}));
+  renderDrafts();
 }
 function renderDrafts() {
   history.replaceChildren();
-  const drafts = readDrafts();
+  const drafts = saved;
   if (!drafts.length) {
     history.textContent = "저장한 문의가 없습니다.";
     return;
@@ -43,7 +46,7 @@ function renderDrafts() {
     history.append(entry);
   });
 }
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
   const subject = document.querySelector("#subject").value.trim();
   const message = document.querySelector("#message").value.trim();
@@ -54,14 +57,21 @@ form.addEventListener("submit", event => {
   const replyEmail = document.querySelector("#reply-email").value.trim();
   const draft = { id: crypto.randomUUID(), status: "접수", replyEmail, category: document.querySelector("#category").value, subject, message, createdAt: new Date().toISOString() };
   try {
-    localStorage.setItem(storageKey, JSON.stringify([draft, ...readDrafts()]));
+    const client=await Transit.userClient();
+    const payload={category:draft.category,subject:draft.subject,message:draft.message,reply_email:draft.replyEmail};
+    const {error}=await client.from("inquiries").insert(payload);
+    if(error)throw error;
     form.reset();
-    renderDrafts();
+    await loadRecords(client);
     status.textContent = "문의가 접수되었습니다.";
-  } catch {
-    status.textContent = "브라우저 저장 공간을 사용할 수 없습니다.";
+  } catch (error) {
+    status.textContent = error.message;
   }
 });
 renderDrafts();
 
-window.addEventListener("storage", event => { if (event.key === storageKey) renderDrafts(); });
+Transit.db().then(async c=>{
+  const {data,error}=await c.auth.getSession();
+  if(error)throw error;
+  if(data.session)await loadRecords(c);
+}).catch(error=>{status.textContent=error.message;});
