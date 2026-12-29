@@ -207,3 +207,4 @@ pyrightconfig.json
 !/view/*.html
 !/view/*.css
 !/view/*.js
+!/view/vendor/three.min.js
