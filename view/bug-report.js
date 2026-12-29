@@ -1,3 +1,6 @@
+// 작업자 : 최현준
+// 작업일 : 2026-12-29
+
 const toggle = document.querySelector("#theme-toggle");
 function applyTheme(theme) {
   document.body.dataset.theme = theme;
@@ -13,18 +16,17 @@ const form = document.querySelector("#bug-form");
 const history = document.querySelector("#bug-history");
 const status = document.querySelector("#bug-status");
 let saved = [];
-async function loadRecords(client) {
-  const {data,error}=await client.from("bug_reports").select("*").order("created_at",{ascending:false});
-  if(error)throw error;
+async function loadRecords() {
+  const data=await SupportAPI.request("bug_reports");
   const states={received:"접수",in_progress:"처리 중",resolved:"처리 완료"};
-  saved=data.map(row=>({...row,createdAt:row.created_at,replyEmail:row.reply_email,email:row.reply_email,status:states[row.status]}));
+  saved=data.map(row=>({...row,createdAt:row.created_at,status:states[row.status]}));
   renderReports();
 }
 function renderReports() {
   history.replaceChildren();
   const reports = saved;
   if (!reports.length) {
-    history.textContent = "저장한 신고가 없습니다.";
+    history.textContent = "현재 처리 중인 오류 신고가 없습니다.";
     return;
   }
   reports.forEach(report => {
@@ -32,10 +34,8 @@ function renderReports() {
     const heading = document.createElement("h3");
     heading.textContent = report.subject;
     item.append(heading);
-    const details = [report.area + " · " + (report.status || "접수"), "답변 받을 이메일: " + report.email, report.description];
+    const details = [report.area + " · " + (report.status || "접수"), report.description];
     if (report.reply) details.push("관리자 답변: " + report.reply);
-    if (report.steps) details.push("재현 절차: " + report.steps);
-    if (report.environment) details.push("사용 환경: " + report.environment);
     details.forEach(value => {
       const paragraph = document.createElement("p");
       paragraph.textContent = value;
@@ -55,19 +55,13 @@ form.addEventListener("submit", async event => {
   try {
     const client=await Transit.userClient();
     const payload={area:report.area,subject:report.subject,description:report.description,steps:report.steps,environment:report.environment,reply_email:report.email};
-    const {error}=await client.from("bug_reports").insert(payload);
-    if(error)throw error;
+    await SupportAPI.request("bug_reports",{client,method:"POST",body:payload});
     form.reset();
-    await loadRecords(client);
     status.textContent = "오류 신고가 접수되었습니다.";
+    loadRecords().catch(error=>{history.textContent="목록을 불러오지 못했습니다. "+error.message;});
   } catch (error) {
     status.textContent = error.message;
   }
 });
-renderReports();
-
-Transit.db().then(async c=>{
-  const {data,error}=await c.auth.getSession();
-  if(error)throw error;
-  if(data.session)await loadRecords(c);
-}).catch(error=>{status.textContent=error.message;});
+history.textContent="목록을 불러오는 중입니다.";
+loadRecords().catch(error=>{history.textContent="목록을 불러오지 못했습니다. "+error.message;});
