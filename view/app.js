@@ -1,6 +1,6 @@
 const stations = [
   { name: "강남역", lines: [["신분당선", "#ad2437"]] },
-  { name: "여의도역", lines: [["9호선", "#967b3e"]] }
+  { name: "여의도역", lines: [["5호선", "#8854a8"], ["9호선", "#967b3e"]] }
 ];
 const parking = [
   { name: "한강공원 제1주차장", capacity: 120 },
@@ -13,6 +13,11 @@ const parkingTime = document.querySelector("#parking-time");
 const stationTime = document.querySelector("#station-time");
 const forecastSlider = parkingTime || stationTime;
 const stationStore = new Map();
+let yeouidoSlots = new Map();
+let yeouidoStatus = "5호선 데이터 조회 중";
+let liveTrains = [];
+let arrivalStatus = "실시간 도착정보 조회 중";
+const yeouidoApi = window.TRANSIT_CONFIG.yeouidoApiUrl || "http://127.0.0.1:8001";
 const apiStore = new Map();
 const parkingStore = new Map();
 const dateToday = Transit.date();
@@ -29,7 +34,18 @@ function latest(rows, key) {
 }
 async function loadDay(day, isParking) {
   if (!isParking) {
-    stationStore.set(day,latest(await Transit.rows("station_latest_prediction",day),r=>r.station_line_id+":"+Transit.minute(r.target_at)));
+    const published = Transit.rows("station_latest_prediction",day).then(rows=>{
+      stationStore.set(day,latest(rows,r=>r.station_line_id+":"+Transit.minute(r.target_at)));
+    }).catch(error=>{dataStatus=error.message;});
+    try {
+      const response=await fetch(yeouidoApi+"/api/yeouido/display?day="+encodeURIComponent(day));
+      if(!response.ok)throw Error("5호선 백엔드 연결 필요");
+      const payload=await response.json();
+      yeouidoSlots=new Map(payload.slots.map(slot=>[slot.hour*60,slot]));
+      yeouidoStatus=payload.errors.length?"백엔드 연결됨 · 일부 데이터 조회 실패":"백엔드 연결됨";
+      render();
+    } catch(error) {yeouidoStatus=error.message;render();}
+    await published;
     return;
   }
   parkingStore.set(day,latest(await Transit.rows("parking_prediction",day),r=>r.parking_id+":"+Transit.minute(r.target_at)));
@@ -38,7 +54,7 @@ function forecastAt(minute) {
   const hour = Math.floor(minute/60)*60;
   const slot = Math.floor(minute/10)*10;
   return {
-    stations: lineGroups.map(ids => ["boarding","alighting"].map((key,i)=>{
+    stations: lineGroups.map((ids,index) => index===1 ? (yeouidoSlots.get(hour)?.prediction || [null,null]) : ["boarding","alighting"].map((key,i)=>{
       const values=ids.map(id=>stationStore.get(dateToday)?.get(id+":"+hour)?.[key] ?? apiStore.get(id+":"+hour)?.[i]);
       return values.every(Number.isFinite)?values.reduce((a,b)=>a+b,0):null;
     })),
@@ -89,19 +105,43 @@ let displayedParkingGauge = null;
 
 function arrivalBoard(station, index) {
   const now = new Date();
-  const directions = index === 0 ? [["내선", "외선"], ["상선", "하선"]] : [["상선", "하선"], ["상선", "하선"]];
+  const directions = index === 0 ? [["상선", "하선"]] : [["상선", "하선"], ["상선", "하선"]];
   return `<section class="arrival-board"><div class="arrival-heading"><h4>현재 기준 다음 열차</h4><span>예시 운행 · <time>${arrivalClock.format(now)}</time></span></div><div class="arrival-grid">${station.lines.map(([name, color], lineIndex) =>
     `<div class="arrival-line"><span class="line" style="background:${color}">${name}</span>${directions[lineIndex].map((direction, directionIndex) => {
-      const { remaining, arrival } = nextExampleArrival(index, lineIndex + 1, directionIndex, now);
+      const { remaining, arrival } = nextExampleArrival(index, index === 0 ? 1 : lineIndex, directionIndex, now);
       const label = remaining === 0 ? "도착" : remaining < 60 ? `${remaining}초 후` : `${Math.floor(remaining / 60)}분 ${remaining % 60}초 후`;
       return `<div class="arrival-row"><span>${direction}</span><div class="arrival-result"><strong>${label}</strong><time>${arrivalClock.format(arrival)}</time></div></div>`;
     }).join("")}</div>`
   ).join("")}</div></section>`;
 }
 
+async function loadLiveArrivals() {
+  try {
+    const response=await fetch(yeouidoApi+"/api/yeouido/arrivals");
+    const payload=await response.json();
+    if(!response.ok)throw Error(payload.detail||"실시간 정보 조회 실패");
+    liveTrains=payload.trains;
+    arrivalStatus="서울시 실시간 열차 정보";
+  } catch(error) {liveTrains=[];arrivalStatus=error.message;}
+  refreshArrivals();
+}
 function refreshArrivals() {
   const panel = document.querySelector("#arrival-panel");
-  if (panel) panel.innerHTML = arrivalBoard(stations[Number(selectedStation)], Number(selectedStation));
+  if (!panel) return;
+  if(Number(selectedStation)!==1) {panel.innerHTML=arrivalBoard(stations[0],0);return;}
+  panel.replaceChildren();
+  const heading=document.createElement("h3");heading.textContent="5호선 실시간 열차";panel.append(heading);
+  const status=document.createElement("p");status.textContent=arrivalStatus;panel.append(status);
+  for(const direction of ["상행","하행"]) {
+    const trains=liveTrains.filter(train=>train.direction===direction).sort((a,b)=>(a.remaining_seconds??Infinity)-(b.remaining_seconds??Infinity));
+    const title=document.createElement("h4");title.textContent=direction;panel.append(title);
+    for(const train of trains.slice(0,2)) {
+      const row=document.createElement("p");
+      row.textContent=[train.destination,train.remaining_seconds==null?train.message:Math.floor(train.remaining_seconds/60)+"분 "+train.remaining_seconds%60+"초",train.position?"현재 위치 "+train.position:null].filter(Boolean).join(" · ");
+      panel.append(row);
+    }
+    if(!trains.length){const empty=document.createElement("p");empty.textContent="도착정보 없음";panel.append(empty);}
+  }
 }
 
 function stationScene(boarding, alighting) {
@@ -167,21 +207,26 @@ parkingFilter?.querySelectorAll("button").forEach(button => button.setAttribute(
 const destinationSelect = document.querySelector("#destination");
 if (destinationSelect) destinationSelect.value = selectedParking;
 
+function displayForecast(hour,index) {
+  const actual=forecastAt(hour).stations[index];
+  return actual.every(Number.isFinite) ? actual : index===1 ? yeouidoSlots.get(Math.floor(hour/60)*60)?.display_prediction||[null,null] : actual;
+}
 function renderOverview() {
   const summary = document.querySelector("#summary");
   if (!summary) return;
   const indices = [Number(selectedStation)];
-  document.querySelector("#overview-title").textContent = stations[indices[0]].name + " 시간대별 이용 현황";
-  const totals = hour => forecastAt(hour).stations[indices[0]];
+  document.querySelector("#overview-title").textContent = stations[indices[0]].name + (indices[0]===1 ? " 5·9호선 합산" : " 신분당선") + " 시간대별 이용 현황";
+  const totals = hour => displayForecast(hour,indices[0]);
   const [boarding, alighting] = totals(Number(time.value));
-  summary.innerHTML = [["예측 승차", boarding], ["예측 하차", alighting], ["전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
+  const demo=indices[0]===1&&!forecastAt(Number(time.value)).stations[1].every(Number.isFinite)&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="demo";
+  summary.innerHTML = (demo ? `<p class="demo-data-label">모델 테스트 · 가상 입력 데이터</p>` : "") + [["예측 승차", boarding], ["예측 하차", alighting], ["전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
     `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>명</small></strong></div>`
   ).join("");
   const hours = Array.from({length: 19}, (_, index) => (index + 5) * 60);
   const max = Math.max(1,...hours.flatMap(totals));
   document.querySelector("#forecast-chart").innerHTML = hours.map(hour => {
     const [up, down] = totals(hour);
-    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="하차 ${format(down)}명"></div></div><span>${minuteLabel(hour)}</span></div>`;
+    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"테스트 ":""}승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"테스트 ":""}하차 ${format(down)}명"></div></div><span>${minuteLabel(hour)}</span></div>`;
   }).join("");
 }
 
@@ -219,14 +264,15 @@ function render() {
   const data = forecastAt(Number(time.value));
   if (stationCards) stationCards.innerHTML = stations.map((station, index) => {
     if (Number(selectedStation) !== index) return "";
-    const [boarding, alighting] = data.stations[index];
+    const [boarding, alighting] = displayForecast(Number(time.value),index);
     const missing=boarding==null||alighting==null;
     const livePreview=lineGroups[index].some(id=>apiStore.has(id+":"+Math.floor(Number(time.value)/60)*60));
+    if(missing && index===1) return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${stationScene(0,0)}</article>`;
     if(missing) return `<article class="station-panel"><h3>${station.name}</h3><p>${escapeMessage(dataStatus)}</p><button id="preview-model" type="button">모델 API로 조회</button></article>`;
     return `<article class="station-panel" data-station="${index}">
-      <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name}</h3>
+      <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?"5·9호선 합산":"신분당선"}</h3>
       <div class="lines">${station.lines.map(([name, color]) => `<span class="line" style="background:${color}">${name}</span>`).join("")}</div>
-      ${livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
+      ${index===1&&!data.stations[index].every(Number.isFinite)?"<p class=\"demo-data-label\">모델 테스트 · 가상 이력 입력</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
       <div class="metrics">
         <div class="metric"><div class="label">예측 승차 인원</div><div class="value">${format(boarding)}<span class="unit">명</span></div></div>
         <div class="metric"><div class="label">예측 하차 인원</div><div class="value">${format(alighting)}<span class="unit">명</span></div></div>
@@ -235,18 +281,19 @@ function render() {
   }).join("");
   if (stationCards && Number(selectedStation) === 1) {
     const hour=Math.floor(Number(time.value)/60)*60;
-    const published=stationStore.get(dateToday)?.get("yeouido-5:"+hour);
-    if(published){
-      const card=document.createElement("article");
-      card.className="station-panel";
-      const title=document.createElement("h3");
-      title.textContent="여의도역 5호선 · 팀원 게시 예측";
-      const figures=document.createElement("p");
-      figures.textContent=`승차 ${format(published.boarding)}명 · 하차 ${format(published.alighting)}명`;
-      card.append(title,figures);
-      stationCards.append(card);
+    const slot=yeouidoSlots.get(hour);
+    const card=document.createElement("article");
+    card.className="station-panel five-line-panel";
+    const title=document.createElement("h3");title.textContent="호선별 예측 및 실측";card.append(title);
+    for(const [label,pair] of [[slot?.display_source==="demo"?"5호선 모델 테스트":"5호선 예측",slot?.line5_display_prediction],["5호선 실측",slot?.line5_actual],["9호선 예측",slot?.line9_prediction],["9호선 실측",slot?.line9_actual],["합산 실측",slot?.actual]]) {
+      const row=document.createElement("p");
+      row.textContent=label+" · 승차 "+format(pair?.[0])+"명 / 하차 "+format(pair?.[1])+"명";
+      card.append(row);
     }
+    if(!slot?.line9_prediction_available){const note=document.createElement("p");note.textContent="9호선 예측 미연동 · 0명 적용";card.append(note);}
+    stationCards.append(card);
   }
+
   if (parkingCards) parkingCards.innerHTML = parking.map((lot, index) => {
     if (Number(selectedParking) !== index) return "";
     const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
@@ -326,7 +373,11 @@ if (forecastSlider) {
     loadDay(dateToday,false).then(()=>{dataStatus="게시된 예측이 없습니다.";render();}).catch(error=>{dataStatus=error.message;render();});
   }
 }
-if (stationCards) setInterval(refreshArrivals, 1000);
+if (stationCards) {
+  loadLiveArrivals();
+  setInterval(loadLiveArrivals,30000);
+  setInterval(()=>loadDay(dateToday,false).then(render).catch(error=>{dataStatus=error.message;render();}),60000);
+}
 
 const themeToggle = document.querySelector("#theme-toggle");
 if (themeToggle) {
