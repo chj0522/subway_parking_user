@@ -1,0 +1,7 @@
+﻿# Public, read-only map data. Secrets stay in the function environment.
+[functions.road-traffic]
+verify_jwt = false
+[functions.parked-cars]
+verify_jwt = false
+[functions.subway-arrivals]
+verify_jwt = false

@@ -1,4 +1,5 @@
 const root = document.querySelector("#selection-map");
+const subway = document.body.dataset.screen === "station-map";
 const legend = document.querySelector("#map-legend");
 const theme = document.querySelector("#theme-toggle");
 function setMapTheme(value) {
@@ -8,6 +9,24 @@ function setMapTheme(value) {
 }
 try { setMapTheme(localStorage.getItem("station-theme") === "light" ? "light" : "dark"); } catch { setMapTheme("dark"); }
 theme.addEventListener("change",()=>setMapTheme(theme.checked?"dark":"light"));
+const routes = [
+  {name:"2호선",color:"#009b62",station:0,line:0,points:[[490,78],[790,78],[850,138],[850,385],[790,445],[550,445],[490,385],[490,78]],target:[690,445]},
+  {name:"신분당선",color:"#ae263d",station:0,line:1,points:[[690,275],[690,570]],target:[690,445]},
+  {name:"9호선",color:"#aa8a45",station:1,line:1,points:[[45,300],[225,300],[290,235],[390,235],[520,365],[920,365]],target:[290,235]}
+];
+const grayLines = [
+  ["1호선","M90 40 L390 340 L390 560",210,143],["3호선","M550 35 L550 240 L800 490 L900 490",558,105],
+  ["4호선","M390 35 L390 100 L620 330 L620 565",415,125],["6호선","M40 105 H220 L330 215 L460 215",85,95],
+  ["7호선","M940 48 L940 265 L790 415 H460",948,260],["8호선","M920 50 V320 L970 370 V550",923,65],
+  ["기타 노선","M40 410 H210 L340 540 H950",85,400]
+];
+const stationNode=(x,y,label)=>`<circle cx="${x}" cy="${y}" r="5" class="map-station-dot"/><text x="${x}" y="${y-12}" text-anchor="middle" class="map-label">${label}</text>`;
+function linkNode(x,y,label,href) {
+  return `<a href="${href}" aria-label="${label} 예측 상세"><circle cx="${x}" cy="${y}" r="23" class="map-target-halo"/><circle cx="${x}" cy="${y}" r="11" class="map-target-dot"/><rect x="${x-56}" y="${y+18}" width="112" height="32" rx="9" class="map-target-box"/><text x="${x}" y="${y+39}" text-anchor="middle" class="map-target-text">${label} →</text></a>`;
+}
+if(subway) {
+  // station-3d.js owns rendering and live train updates on this page.
+} else {
   const repeat = (count, draw) => Array.from({length:count}, (_,i)=>draw(i)).join("");
   // Schematic projection along Yeouido's waterfront, west to east.
   const bank = "M-20 181 C140 179 280 162 380 193 S620 261 724 298 Q860 343 1020 390";
@@ -132,3 +151,4 @@ theme.addEventListener("change",()=>setMapTheme(theme.checked?"dark":"light"));
     ${parking(798,397,18,1,17483,0)}
   </svg>`;
   legend.innerHTML='<span><i style="background:#079b72"></i>선택 가능 · 제1·3주차장</span><span><i style="background:#76889c"></i>기타 주차장</span>';
+}
