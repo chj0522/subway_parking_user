@@ -17,7 +17,7 @@ let yeouidoSlots = new Map();
 let yeouidoStatus = "5호선 데이터 조회 중";
 let liveTrains = [];
 let arrivalStatus = "실시간 도착정보 조회 중";
-const yeouidoApi = window.TRANSIT_CONFIG.yeouidoApiUrl || "http://127.0.0.1:8001";
+const yeouidoApi = (window.TRANSIT_CONFIG.yeouidoApiUrl || "").replace(/\/$/, "");
 const apiStore = new Map();
 const parkingStore = new Map();
 const dateToday = Transit.date();
@@ -38,13 +38,11 @@ async function loadDay(day, isParking) {
       stationStore.set(day,latest(rows,r=>r.station_line_id+":"+Transit.minute(r.target_at)));
     }).catch(error=>{dataStatus=error.message;});
     try {
-      const response=await fetch(yeouidoApi+"/api/yeouido/display?day="+encodeURIComponent(day));
-      if(!response.ok)throw Error("5호선 백엔드 연결 필요");
-      const payload=await response.json();
-      yeouidoSlots=new Map(payload.slots.map(slot=>[slot.hour*60,slot]));
-      yeouidoStatus=payload.errors.length?"백엔드 연결됨 · 일부 데이터 조회 실패":"백엔드 연결됨";
+      const payload = await Transit.yeouidoData(day);
+      yeouidoSlots = new Map(payload.slots.map(slot => [slot.hour * 60, slot]));
+      yeouidoStatus = "5·9호선 게시 예측을 확인하세요.";
       render();
-    } catch(error) {yeouidoStatus=error.message;render();}
+    } catch (error) { yeouidoStatus = "Supabase 조회 실패: " + error.message; render(); }
     await published;
     return;
   }
@@ -68,7 +66,7 @@ async function previewModel(button) {
   try {
     const previews=await Promise.all(ids.map(async id=>[id,await Transit.model(Transit.lines.find(line=>line.id===id),dateToday,slot/60)]));
     for(const [id,values] of previews)apiStore.set(id+":"+slot,values);
-    dataStatus="모델 API 미리보기입니다.";
+    dataStatus=window.TRANSIT_CONFIG.modelApiUrl ? "모델 API 미리보기입니다." : "Supabase 게시 예측입니다.";
   } catch(error) {dataStatus=error.message;}
   render();
 }
@@ -117,6 +115,7 @@ function arrivalBoard(station, index) {
 
 async function loadLiveArrivals() {
   try {
+    if (!yeouidoApi) throw Error("실시간 도착정보 서버가 연결되지 않았습니다.");
     const response=await fetch(yeouidoApi+"/api/yeouido/arrivals");
     const payload=await response.json();
     if(!response.ok)throw Error(payload.detail||"실시간 정보 조회 실패");
@@ -236,7 +235,7 @@ function renderOverview() {
   const max = Math.max(1,...hours.flatMap(totals));
   document.querySelector("#forecast-chart").innerHTML = hours.map(hour => {
     const [up, down] = totals(hour);
-    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"예시 이력 기반 ":""}승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"예시 이력 기반 ":""}하차 ${format(down)}명"></div></div><span>${minuteLabel(hour)}</span></div>`;
+    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="${up == null ? "미게시 · " : ""}승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="${down == null ? "미게시 · " : ""}하차 ${format(down)}명"></div></div><span>${minuteLabel(hour)}</span></div>`;
   }).join("");
 }
 
@@ -277,8 +276,12 @@ function render() {
     const [boarding, alighting] = displayForecast(Number(time.value),index);
     const missing=boarding==null||alighting==null;
     const livePreview=lineGroups[index].some(id=>apiStore.has(id+":"+Math.floor(Number(time.value)/60)*60));
-    if(missing && index===1) return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${stationScene(0,0)}</article>`;
-    if(missing) return `<article class="station-panel"><h3>${station.name}</h3><p>${escapeMessage(dataStatus)}</p><button id="preview-model" type="button">모델 API로 조회</button></article>`;
+    if(missing && index===1) {
+      const slot = yeouidoSlots.get(Math.floor(Number(time.value) / 60) * 60);
+      const lineText = (label, values) => `<p>${label}: ${values ? `승차 ${format(values[0])}명 · 하차 ${format(values[1])}명` : "게시된 예측 없음"}</p>`;
+      return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${lineText("5호선", slot?.line5_prediction)}${lineText("9호선", slot?.line9_prediction)}<p>두 노선의 예측이 모두 있을 때 합산합니다.</p>${stationScene(0,0)}</article>`;
+    }
+    if(missing) return `<article class="station-panel"><h3>${station.name}</h3><p>${escapeMessage(dataStatus)}</p><button id="preview-model" type="button">게시 예측 조회</button></article>`;
     return `<article class="station-panel" data-station="${index}">
       <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?"5·9호선 합산":"신분당선"}</h3>
       <div class="lines">${station.lines.map(([name, color]) => `<span class="line" style="background:${color}">${name}</span>`).join("")}</div>
@@ -301,7 +304,7 @@ function render() {
       row.textContent=label+" · 승차 "+format(pair?.[0])+"명 / 하차 "+format(pair?.[1])+"명";
       card.append(row);
     }
-    if(!slot?.line9_prediction_available){const note=document.createElement("p");note.textContent="9호선 예측 미연동 · 0명 적용";card.append(note);}
+    if(!slot?.line9_prediction_available){const note=document.createElement("p");note.textContent="9호선 게시 예측 없음";card.append(note);}
     stationCards.append(card);
   }
 

@@ -1,4 +1,4 @@
-﻿# Station & Parking
+# Station & Parking
 
 강남역·여의도역의 지하철 도착 정보와 여의도 한강공원의 주차 현황을 확인하는 웹 서비스입니다.
 
@@ -21,19 +21,21 @@
 - 호차별로 곡선을 따라 이동하며, 열차에 마우스를 올리면 상태를 확인할 수 있습니다.
 - 노선과 건물은 개략 모델이며 실제 지하 선로 좌표와 건물 외관을 정밀하게 재현하지 않습니다.
 
-## 실행
+## 실행 및 배포
 
-1. backend/requirements.txt의 패키지를 설치합니다.
-2. backend/.env에 SEOUL_SUBWAY_API_KEY를 설정합니다. 서울시 실시간 지하철 전용 인증키가 필요하며, backend/.env.example을 참고합니다.
-3. backend 폴더에서 아래 명령으로 서버를 실행합니다.
+GitHub에서 받은 폴더에서 Python 3로 정적 서버를 실행합니다.
 
-~~~powershell
-python -m uvicorn app:app --host 127.0.0.1 --port 8000
-~~~
+```bash
+python -m http.server 8080
+```
 
-프론트엔드는 index.html에서 시작하며, 지도는 view/parking-map.html과 view/station-map.html입니다. API 주소는 view/connection.js의 modelApiUrl로 설정합니다. 운영 배포에서는 HTTPS 백엔드 주소를 사용합니다.
+브라우저에서 `http://localhost:8080/`을 엽니다. 다른 포트를 사용해도 됩니다. `index.html`을 파일 탐색기에서 직접 여는 `file://` 방식은 브라우저의 모듈·인증 제한 때문에 일부 기능이 동작하지 않을 수 있습니다.
 
-지도 데이터 조회는 화면에 지도가 보이고 재생 중일 때 진행됩니다. 지하철 도착 정보는 탭이 활성화된 동안 조회합니다. 데이터 제공처의 갱신 지연이나 조회 실패가 발생할 수 있으며, 도로 조회 실패 시 기본 시뮬레이션을 사용합니다.
+정적 화면은 `view/connection.js`의 Supabase 프로젝트 URL과 **공개 키**로 게시된 지하철·주차 예측과 공지를 직접 조회합니다. 앱의 경로는 상대 경로이므로 GitHub Pages의 저장소 하위 경로에서도 사용할 수 있습니다. GitHub Pages는 저장소의 Settings → Pages에서 배포 브랜치와 루트 경로를 지정해야 하며, 변경 사항을 해당 브랜치에 반영해야 합니다.
+
+실시간 지하철 도착, 도로·주차장 현황 및 모델 실행 API는 별도 Python 서버가 필요합니다. API를 배포했다면 `view/connection.js`의 `modelApiUrl`, `yeouidoApiUrl`에 서버 주소를 입력합니다. HTTPS 사이트에서는 HTTPS 주소를 사용합니다. 주소가 비어 있으면 관련 서비스는 연결되지 않은 것으로 표시됩니다. 서버 예시는 `backend/README.md` 및 `staion_subway_parking/README.md`를 참고하세요.
+
+문의·오류 신고는 Supabase 익명 인증과 DB 권한을 사용합니다. 공지·공개 목록은 DB에 해당 뷰가 있어야 조회됩니다. 비밀 키나 `.env` 파일은 Git에 올리지 않습니다.
 
 ## 예측 및 안내 기능
 

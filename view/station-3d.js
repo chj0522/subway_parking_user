@@ -233,6 +233,7 @@
     requesting=true;
     try{
       const base=(window.TRANSIT_CONFIG?.modelApiUrl||"").replace(/\/$/,"");
+      if (!base) throw Error("실시간 도착정보 서버가 연결되지 않았습니다.");
       const response=await fetch(base+"/subway-arrivals",{signal:AbortSignal.timeout(13000)});
       if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(error.detail||"도착 정보 조회 실패");}
       const rows=await response.json();received=Date.now();
