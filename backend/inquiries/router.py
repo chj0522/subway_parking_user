@@ -9,8 +9,8 @@ router = APIRouter(prefix="/api/inquiries", tags=["inquiries"])
 
 
 @router.get("")
-def records(user=Depends(current_user)):
-    return list_rows("inquiries", user=user, fields="id,category,subject,message,status,reply,created_at")
+def records():
+    return list_rows("public_inquiries", fields="id,category,subject,message,status,reply,created_at")
 
 
 @router.post("", status_code=201)

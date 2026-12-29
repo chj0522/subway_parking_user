@@ -5,7 +5,6 @@ function watchMapFeed(path, interval, apply) {
     next = 0;
   async function poll() {
     if (!active || loading) return;
-    if (!base) { apply({}); return; }
     if (Date.now() >= next) {
       loading = true;
       let readings = {};

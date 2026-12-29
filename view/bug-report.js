@@ -26,7 +26,7 @@ function renderReports() {
   history.replaceChildren();
   const reports = saved;
   if (!reports.length) {
-    history.textContent = "등록한 오류 신고가 없습니다.";
+    history.textContent = "현재 처리 중인 오류 신고가 없습니다.";
     return;
   }
   reports.forEach(report => {

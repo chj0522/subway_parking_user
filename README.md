@@ -33,9 +33,9 @@ python -m http.server 8080
 
 정적 화면은 `view/connection.js`의 Supabase 프로젝트 URL과 **공개 키**로 게시된 지하철·주차 예측과 공지를 직접 조회합니다. 앱의 경로는 상대 경로이므로 GitHub Pages의 저장소 하위 경로에서도 사용할 수 있습니다. GitHub Pages는 저장소의 Settings → Pages에서 배포 브랜치와 루트 경로를 지정해야 하며, 변경 사항을 해당 브랜치에 반영해야 합니다.
 
-실시간 지하철 도착, 도로·주차장 현황 및 모델 실행 API는 별도 Python 서버가 필요합니다. API를 배포했다면 `view/connection.js`의 `modelApiUrl`, `yeouidoApiUrl`에 서버 주소를 입력합니다. HTTPS 사이트에서는 HTTPS 주소를 사용합니다. 주소가 비어 있으면 관련 서비스는 연결되지 않은 것으로 표시됩니다. 서버 예시는 `backend/README.md` 및 `staion_subway_parking/README.md`를 참고하세요.
+3D 지도의 실시간 지하철 도착 및 도로·주차장 현황은 Supabase Edge Functions로 조회합니다. 별도 모델 실행 및 상세 도착정보 API를 배포했다면 `view/connection.js`의 `modelApiUrl`, `yeouidoApiUrl`에 서버 주소를 입력합니다. HTTPS 사이트에서는 HTTPS 주소를 사용합니다. 주소가 비어 있으면 관련 서비스는 연결되지 않은 것으로 표시됩니다. 서버 예시는 `backend/README.md` 및 `staion_subway_parking/README.md`를 참고하세요.
 
-문의·오류 신고는 Supabase 익명 인증과 DB 권한을 사용하며 작성자와 관리자만 볼 수 있습니다. 익명 세션을 삭제하면 같은 브라우저에서도 이전 내역에 접근하지 못할 수 있습니다. 비밀 키나 `.env` 파일은 Git에 올리지 않습니다.
+문의·오류 신고 등록은 Supabase 익명 인증과 DB 권한을 사용합니다. 전체 문의와 처리 중인 오류 신고는 공개 조회용 View에서 확인할 수 있으며 이메일은 공개하지 않습니다. 비밀 키나 `.env` 파일은 Git에 올리지 않습니다.
 
 ## 예측 및 안내 기능
 
