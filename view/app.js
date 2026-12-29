@@ -279,7 +279,7 @@ function render() {
     if(missing && index===1) {
       const slot = yeouidoSlots.get(Math.floor(Number(time.value) / 60) * 60);
       const lineText = (label, values) => `<p>${label}: ${values ? `승차 ${format(values[0])}명 · 하차 ${format(values[1])}명` : "게시된 예측 없음"}</p>`;
-      return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${lineText("5호선", slot?.line5_prediction)}${lineText("9호선", slot?.line9_prediction)}<p>두 노선의 예측이 모두 있을 때 합산합니다.</p>${stationScene(0,0)}</article>`;
+      return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${lineText("5호선", slot?.line5_prediction)}${lineText("9호선", slot?.line9_prediction)}<p>두 노선의 예측이 모두 있을 때 합산합니다.</p></article>`;
     }
     if(missing) return `<article class="station-panel"><h3>${station.name}</h3><p>${escapeMessage(dataStatus)}</p><button id="preview-model" type="button">게시 예측 조회</button></article>`;
     return `<article class="station-panel" data-station="${index}">
