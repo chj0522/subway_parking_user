@@ -1,0 +1,18 @@
+# 작업일 - 2026년 12월 29일 화요일
+# 작업자 - 양태건
+# 적용 대상 - 평일용 (weekday)
+# 설명 - 실행 환경 및 설치 설정을 정의합니다.
+
+joblib==1.5.3
+numpy==2.4.6
+pandas==3.0.3
+scipy==1.18.0
+scikit-learn==1.9.0
+torch==2.16.0
+catboost==1.2.10
+lightgbm==4.7.0
+threadpoolctl==3.5.0
+fastapi==0.141.1
+uvicorn==0.40.0
+pydantic==2.13.4
+python-dotenv==1.2.1

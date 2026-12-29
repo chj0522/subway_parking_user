@@ -1,0 +1,10 @@
+{
+  "scope": "평일",
+  "tests_passed": 13,
+  "reference_prediction_values_matched": 266,
+  "both_apis_mounted_together": true,
+  "wrong_day_type_rejected": true,
+  "model_weights_unchanged": true,
+  "early_bucket_preserved": true,
+  "actual_values_fabricated": false
+}

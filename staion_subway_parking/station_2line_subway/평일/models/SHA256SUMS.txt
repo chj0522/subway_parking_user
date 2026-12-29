@@ -1,0 +1,11 @@
+# 작업일 - 2026년 12월 29일 화요일
+# 작업자 - 양태건
+# 적용 대상 - 평일용
+# 설명 - 모델 및 메타데이터의 파일 무결성을 확인합니다.
+
+ce8b2ea34f2282774dfd04be6d68e6d1638ae1c80b96bb6b699607ca945dfcbb  README.md
+e5ad955c3e36d6ea44269069edd60081a1e720c3d6ec51c30498a7bb21d41d17  applied_model_manifest.json
+ef2213d8be94e11dbedcbc0fcff84cf520903c7cd13331cb2a21c8f2daddc17a  export_manifest.json
+f2c97a2d8fa31a9371b56520e44a45d20bdefda55cb6ffa9a85ea73148abccab  manifest.json
+f9462d7bab3a2ccc8ac5298c39b61a0cd1d69e8cb1dc837938834e80b54e02cd  selected_hourly_pipeline.joblib
+2cf864cd52d460c0b194e354c6f3aa002b16e5ca4f32d156c17787e29701fb1e  verification.json

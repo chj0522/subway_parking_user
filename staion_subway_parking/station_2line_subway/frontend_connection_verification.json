@@ -1,0 +1,16 @@
+{
+  "javascript_syntax": true,
+  "weekday_UI_data_matches_API": true,
+  "weekend_UI_data_matches_API": true,
+  "time_slots": 19,
+  "early_aggregate_preserved": true,
+  "native_browser_visual_check": "컴퓨터 사용 권한 없음. 화면 표시 로직은 가상 DOM과 실제 로컬 API로 검증.",
+  "web_root": "http://127.0.0.1:8001/",
+  "root_redirects_to_station_page": true,
+  "localhost_and_127001": true,
+  "static_assets_status": 200,
+  "unit_tests_passed": 4,
+  "date_picker_switch": true,
+  "offline_error_visible": true,
+  "retry_succeeds": true
+}

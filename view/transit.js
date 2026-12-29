@@ -13,6 +13,7 @@
     return client;
   }
   const lines = [
+    {id:"gangnam-2", name:"강남역 2호선", line:"2호선", station:"강남", external:true},
     {id:"yeouido-5", name:"여의도역 5호선", line:"5호선", station:"여의도", external:true},
     {id:"gangnam-sinbundang", name:"강남역 신분당선", line:"신분당선", station:"강남"},
     {id:"yeouido-9", name:"여의도역 9호선", line:"9호선", station:"여의도"}

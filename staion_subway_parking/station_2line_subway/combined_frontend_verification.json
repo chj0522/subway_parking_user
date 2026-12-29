@@ -1,0 +1,21 @@
+{
+  "combined_at": "2026-12-29 16-17시",
+  "line2": [
+    6401.019699767827,
+    3635.0031532000544
+  ],
+  "sinbundang": [
+    2468.01348373055,
+    978.220103995906
+  ],
+  "combined": [
+    8869.033183498377,
+    4613.22325719596
+  ],
+  "full_sum": true,
+  "per_line_breakdown": true,
+  "chart_slots": 19,
+  "early_missing_marked": true,
+  "yeouido_preserved": true,
+  "browser_visual_check": "컴퓨터 사용 권한이 없어 실제 브라우저 화면은 미확인. 가상 DOM 및 실제 API·게시자료로 검증."
+}
