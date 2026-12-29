@@ -17,3 +17,13 @@
 ## 지하철 시뮬레이터
 
 서버 환경변수 SEOUL_SUBWAY_API_KEY에 서울시 OA-12601 실시간 지하철 도착정보 인증키를 설정하고 서버를 재시작합니다. /subway-arrivals는 강남과 여의도의 2·5·9호선, 신분당선 정보를 조회합니다. 지도는 20초마다 갱신하고, 위치는 도착 예정 시간을 기준으로 추정합니다. 도착과 출발은 arvlCd 수신 상태로만 표시합니다.
+
+## 문의·오류 신고·공지사항 API
+
+- `inquiries/router.py`: 문의 접수 및 본인 내역 조회
+- `bug_reports/router.py`: 오류 신고 접수 및 본인 내역 조회
+- `notices/router.py`: 게시 공지 조회
+- `support_db.py`: Supabase 요청 및 인증 확인
+- `support_schemas.py`: 요청 입력 검증
+
+상위 `staion_subway_parking/`의 `main.py`를 실행하면 5호선 서버와 지원 기능 라우터가 같은 프로세스에서 동작합니다. 8001번 포트를 기본으로 사용합니다. 기존 Supabase 인증 토큰을 전달하여 RLS를 적용합니다. 공개 키 및 URL은 기존 서버 환경변수를 사용하며 관리자 계정은 Supabase Auth에 연결됩니다. 정적 배포 시 `view/connection.js`의 API 주소 및 서버 CORS 출처를 설정합니다.

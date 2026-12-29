@@ -1,3 +1,6 @@
+// 작업자 : 최현준
+// 작업일 : 2026-12-29
+
 const themeToggle = document.querySelector("#theme-toggle");
 function setTheme(theme) {
   document.body.dataset.theme = theme;
@@ -15,9 +18,7 @@ const formatter = new Intl.DateTimeFormat("ko-KR", {
 const list = document.querySelector("#notice-items");
 async function renderNotices() {
 list.replaceChildren();
-const c=await Transit.db();
-const {data,error}=await c.from("notices").select("category,title,content,created_at").eq("published",true).order("created_at",{ascending:false});
-if(error)throw error;
+const data=await SupportAPI.request("notices");
 const notices=data.map(row=>({...row,createdAt:row.created_at}));
 if (!notices.length) list.textContent = "게시된 공지사항이 없습니다.";
 notices.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(notice => {

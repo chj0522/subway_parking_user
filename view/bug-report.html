@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script src="connection.js" defer></script>
     <script src="transit.js" defer></script>
+    <script src="support-api.js" defer></script>
     <script src="bug-report.js" defer></script>
     <script src="theme-icons.js" defer></script>
   </head>
@@ -211,14 +212,13 @@
             placeholder="예: Chrome, macOS, 모바일"
           />
           <p class="contact-note">
-            같은 브라우저의 관리자 페이지에 접수되며, 처리 상태와 답변을
-            이곳에서 확인할 수 있습니다.
+            관리자에게 신고가 접수됩니다. 처리 중인 신고의 제목과 내용, 답변은 모든 이용자에게 공개됩니다. 개인정보는 신고 내용에 입력하지 마세요.
           </p>
           <button type="submit">신고 접수</button>
           <p id="bug-status" role="status"></p>
         </form>
         <section>
-          <h2>접수한 신고</h2>
+          <h2>처리 중인 오류 신고</h2>
           <div id="bug-history" class="card contact-history"></div>
         </section>
       </main>
