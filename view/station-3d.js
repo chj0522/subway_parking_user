@@ -232,8 +232,7 @@
     if(requesting||document.hidden)return;
     requesting=true;
     try{
-      const base=(window.TRANSIT_CONFIG?.modelApiUrl||"").replace(/\/$/,"");
-      const response=await fetch(base+"/subway-arrivals",{signal:AbortSignal.timeout(13000)});
+      const response=await window.fetchMapData("/subway-arrivals",{signal:AbortSignal.timeout(13000)});
       if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(error.detail||"도착 정보 조회 실패");}
       const rows=await response.json();received=Date.now();
       trains.forEach(t=>{
