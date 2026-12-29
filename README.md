@@ -35,7 +35,7 @@ python -m http.server 8080
 
 실시간 지하철 도착, 도로·주차장 현황 및 모델 실행 API는 별도 Python 서버가 필요합니다. API를 배포했다면 `view/connection.js`의 `modelApiUrl`, `yeouidoApiUrl`에 서버 주소를 입력합니다. HTTPS 사이트에서는 HTTPS 주소를 사용합니다. 주소가 비어 있으면 관련 서비스는 연결되지 않은 것으로 표시됩니다. 서버 예시는 `backend/README.md` 및 `staion_subway_parking/README.md`를 참고하세요.
 
-문의·오류 신고는 Supabase 익명 인증과 DB 권한을 사용합니다. 공지·공개 목록은 DB에 해당 뷰가 있어야 조회됩니다. 비밀 키나 `.env` 파일은 Git에 올리지 않습니다.
+문의·오류 신고는 Supabase 익명 인증과 DB 권한을 사용하며 작성자와 관리자만 볼 수 있습니다. 익명 세션을 삭제하면 같은 브라우저에서도 이전 내역에 접근하지 못할 수 있습니다. 비밀 키나 `.env` 파일은 Git에 올리지 않습니다.
 
 ## 예측 및 안내 기능
 
