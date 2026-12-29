@@ -12,7 +12,7 @@
   Object.assign(sun.shadow.camera,{left:-650,right:650,top:650,bottom:-650,near:1,far:1800});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.6;scene.add(sun);
   const camera=new T.OrthographicCamera(-650,650,390,-390,1,2000);
   camera.position.set(380,650,720);camera.lookAt(0,0,0);
-  const frame=document.createElement("div");frame.className="park-scene";host.append(frame);
+  const frame=document.createElement("div");frame.className="park-scene";host.replaceChildren(frame);
   frame.append(renderer.domElement);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   const panel=document.createElement("div");host.append(panel);
