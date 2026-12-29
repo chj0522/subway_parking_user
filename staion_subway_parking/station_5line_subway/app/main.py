@@ -90,8 +90,8 @@ def build_features(target, direction, observations, kind, is_holiday, weather):
         f["7일 전 승차"] = past(7, "boarding", True)
         f["7일 전 하차"] = past(7, "alighting", True)
         if direction == "boarding":
-            f["기온(°C)"] = weather.temperature
-            f["체감온도(°C)"] = weather.feels_like
+            f["기온(°C)"] = weather.temperature if weather else np.nan
+            f["체감온도(°C)"] = weather.feels_like if weather else np.nan
         for label, value, cycle in (("시간",target.hour,24),("요일",weekday,7),("월",target.month-1,12)):
             f[f"{label}_sin"] = np.sin(2*np.pi*value/cycle)
             f[f"{label}_cos"] = np.cos(2*np.pi*value/cycle)
@@ -100,6 +100,25 @@ def build_features(target, direction, observations, kind, is_holiday, weather):
     if not set(columns).issubset(f):
         raise RuntimeError("저장된 모델과 입력 컬럼이 일치하지 않습니다.")
     return pd.DataFrame([[f[c] for c in columns]], columns=columns, dtype=np.float32), bundle
+
+
+def estimate_without_history(target: datetime):
+    """Calendar-based estimate using the trained model's missing-value handling."""
+    target = seoul_time(target, "target_time")
+    if target.minute or target.second or target.microsecond or target.hour not in range(6, 24):
+        return None
+    kind_kor, is_holiday = day_type(target.date())
+    if kind_kor == "명절·연휴":
+        return None
+    kind = "weekday" if kind_kor == "평일" else "weekend"
+    predictions = {}
+    for direction in ("boarding", "alighting"):
+        x, bundle = build_features(target, direction, {}, kind, is_holiday, None)
+        matrix = bundle["imputer"].transform(x) if bundle["imputer"] is not None else x
+        estimate = bundle["model"].predict(matrix)
+        value = bundle["scaler"].inverse_transform(np.expm1(estimate).reshape(-1, 1))[0, 0]
+        predictions[direction] = int(np.rint(max(0, float(value))))
+    return predictions
 
 
 @model_router.get("/health")

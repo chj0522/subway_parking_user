@@ -224,11 +224,13 @@ function renderOverview() {
   const summary = document.querySelector("#summary");
   if (!summary) return;
   const indices = [Number(selectedStation)];
-  document.querySelector("#overview-title").textContent = stations[indices[0]].name + (indices[0]===1 ? " 5·9호선 합산" : " 신분당선") + " 시간대별 이용 현황";
+  document.querySelector("#overview-title").textContent = stations[indices[0]].name + (indices[0]===1 ? " 호선별 예측 합계" : " 신분당선") + " 시간대별 이용 현황";
   const totals = hour => displayForecast(hour,indices[0]);
   const [boarding, alighting] = totals(Number(time.value));
-  const demo=indices[0]===1&&!forecastAt(Number(time.value)).stations[1].every(Number.isFinite)&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="demo";
-  summary.innerHTML = (demo ? `<p class="demo-data-label">학습 모델 예측 · 5호선 입력 이력: 예시 데이터</p>` : "") + [["예측 승차", boarding], ["예측 하차", alighting], ["전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
+  const demo=indices[0]===1&&!forecastAt(Number(time.value)).stations[1].every(Number.isFinite)&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="estimate";
+  const slot=indices[0]===1?yeouidoSlots.get(Math.floor(Number(time.value)/60)*60):null;
+  const partial=slot?.display_prediction&&(!slot.line5_display_prediction||!slot.line9_prediction);
+  summary.innerHTML = (partial ? `<p class="demo-data-label">일부 호선 예측 미게시 · 확보된 호선만 표시</p>` : "") + (demo ? `<p class="demo-data-label">학습 모델 예측 · 최근 실측 미입력</p>` : "") + [["예측 승차", boarding], ["예측 하차", alighting], ["전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
     `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>명</small></strong></div>`
   ).join("");
   const hours = Array.from({length: 19}, (_, index) => (index + 5) * 60);
@@ -279,13 +281,13 @@ function render() {
     if(missing && index===1) {
       const slot = yeouidoSlots.get(Math.floor(Number(time.value) / 60) * 60);
       const lineText = (label, values) => `<p>${label}: ${values ? `승차 ${format(values[0])}명 · 하차 ${format(values[1])}명` : "게시된 예측 없음"}</p>`;
-      return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${lineText("5호선", slot?.line5_prediction)}${lineText("9호선", slot?.line9_prediction)}<p>두 노선의 예측이 모두 있을 때 합산합니다.</p></article>`;
+      return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${lineText("5호선", slot?.line5_prediction)}${lineText("9호선", slot?.line9_prediction)}<p>확보된 호선의 예측값을 표시합니다.</p></article>`;
     }
     if(missing) return `<article class="station-panel"><h3>${station.name}</h3><p>${escapeMessage(dataStatus)}</p><button id="preview-model" type="button">게시 예측 조회</button></article>`;
     return `<article class="station-panel" data-station="${index}">
-      <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?"5·9호선 합산":"신분당선"}</h3>
+      <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?(yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line5_display_prediction && yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line9_prediction ? "5·9호선 합산" : yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line5_display_prediction ? "5호선" : "9호선"):"신분당선"}</h3>
       <div class="lines">${station.lines.map(([name, color]) => `<span class="line" style="background:${color}">${name}</span>`).join("")}</div>
-      ${index===1&&!data.stations[index].every(Number.isFinite)?"<p class=\"demo-data-label\">학습 모델 예측 · 5호선 입력 이력: 예시 데이터</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
+      ${index===1&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="estimate"?"<p class=\"demo-data-label\">학습 모델 예측 · 최근 실측 미입력</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
       <div class="metrics">
         <div class="metric"><div class="label">예측 승차 인원</div><div class="value">${format(boarding)}<span class="unit">명</span></div></div>
         <div class="metric"><div class="label">예측 하차 인원</div><div class="value">${format(alighting)}<span class="unit">명</span></div></div>
@@ -298,7 +300,7 @@ function render() {
     const card=document.createElement("article");
     card.className="station-panel five-line-panel";
     const title=document.createElement("h3");title.textContent="호선별 승하차 예측";card.append(title);
-    if(slot?.display_source==="demo"){const source=document.createElement("p");source.textContent="5호선 예측 입력: 예시 이력";card.append(source);}
+    if(slot?.display_source==="estimate"){const source=document.createElement("p");source.textContent="5호선 학습 모델 예측 · 최근 실측 미입력";card.append(source);}
     for(const [label,pair] of [["5호선 예측",slot?.line5_display_prediction],["9호선 예측",slot?.line9_prediction]]) {
       const row=document.createElement("p");
       row.textContent=label+" · 승차 "+format(pair?.[0])+"명 / 하차 "+format(pair?.[1])+"명";

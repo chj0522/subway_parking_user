@@ -54,8 +54,13 @@
   }
   // GitHub Pages에서도 공개 DB에 게시된 실측·예측을 직접 조회합니다.
   async function yeouidoData(day) {
-    const [forecasts, actuals] = await Promise.all([
-      rows("station_latest_prediction", day), rows("station_actual", day)
+    const [forecasts, actuals, estimates] = await Promise.all([
+      rows("station_latest_prediction", day), rows("station_actual", day),
+      fetch("line5-estimates.json").then(response => {
+        if (!response.ok) throw new Error("5호선 모델 예측 파일 조회 실패");
+        return response.json();
+      }).then(payload => payload.rows.filter(row => date(new Date(row.target_at)) === day))
+        .catch(() => [])
     ]);
     const index = list => {
       const result = new Map();
@@ -68,7 +73,7 @@
       }
       return result;
     };
-    const predictions = index(forecasts), observed = index(actuals);
+    const predictions = index(forecasts), observed = index(actuals), estimated = index(estimates);
     const pair = row => row && Number.isFinite(row.boarding) && Number.isFinite(row.alighting)
       ? [row.boarding, row.alighting] : null;
     const combine = (left, right) => left && right ? left.map((value, i) => value + right[i]) : null;
@@ -79,11 +84,15 @@
       const actualFive = pair(observed.get("yeouido-5:" + stamp));
       const actualNine = pair(observed.get("yeouido-9:" + stamp));
       const prediction = combine(five, nine), actual = combine(actualFive, actualNine);
-      return {hour, prediction, actual, display_prediction: prediction,
-        line5_prediction: five, line5_display_prediction: five, line9_prediction: nine,
+      const fallback = pair(estimated.get("yeouido-5:" + stamp));
+      const line5Display = five || fallback;
+      const display = combine(line5Display, nine) || line5Display || nine;
+      const source = prediction ? "prediction" : line5Display && !five ? "estimate" : display ? "partial" : "missing";
+      return {hour, prediction, actual, display_prediction: display,
+        line5_prediction: five, line5_display_prediction: line5Display, line9_prediction: nine,
         line5_actual: actualFive, line9_actual: actualNine,
         line9_prediction_available: Boolean(nine), line9_actual_available: Boolean(actualNine),
-        display_source: prediction ? "prediction" : "missing",
+        display_source: source,
         error: prediction && actual ? actual.map((value, i) => value - prediction[i]) : null};
     });
     return {date: day, slots, errors: []};
