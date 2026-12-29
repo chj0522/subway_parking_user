@@ -604,3 +604,5 @@ body[data-theme] .contact-form input,body[data-theme] .contact-form textarea,bod
   pointer-events:none;
   z-index:1;
 }
+.five-line-panel { border-top: 1px solid var(--border); padding-top: 20px; margin-top: 16px; }
+.demo-data-label { grid-column: 1 / -1; padding: 8px 12px; border: 1px solid #d0a750; border-radius: 8px; font-size: 12px; }

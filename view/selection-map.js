@@ -26,6 +26,47 @@ function linkNode(x,y,label,href) {
 }
 if(subway) {
   // The 3D station simulator is initialized by station-3d.js.
+  root.innerHTML=`<svg viewBox="0 0 1000 600" class="selection-svg" aria-label="서울 지하철 개략 노선도">
+  ${grayLines.map(([name,d,x,y])=>`<path d="${d}" class="inactive-route"/><text x="${x}" y="${y}" class="map-label muted">${name}</text>`).join("")}
+  ${routes.map(route=>`<polyline points="${route.points.map(p=>p.join(",")).join(" ")}" fill="none" stroke="${route.color}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}
+  ${stationNode(220,165,"영등포시장")}${stationNode(390,235,"여의나루")}${stationNode(225,300,"국회의사당")}${stationNode(520,365,"샛강")}${stationNode(550,445,"교대")}${stationNode(790,445,"역삼")}${stationNode(690,275,"신논현")}${stationNode(690,550,"양재")}
+  ${routes.map((route,i)=>route.name==="5호선"?"":[0,1].map(direction=>`<g class="train-marker" data-route="${i}" data-direction="${direction}"><rect x="-13" y="-8" width="26" height="16" rx="5" fill="${route.color}" stroke="white" stroke-width="2"/><path d="M-6 -3 H4 V3 H-6Z" fill="white"/><path d="M7 0 L11 -3 V3Z" fill="white"/><title>${route.name} 접근 열차 (예시)</title></g>`).join("")).join("")}
+  ${linkNode(290,235,"여의도역","station.html?target=1")}${linkNode(690,445,"강남역","station.html?target=0")}
+  </svg>`;
+  legend.innerHTML=routes.map(route=>`<span><i style="background:${route.color}"></i>${route.name}</span>`).join("")+'<span><i style="background:#8994a3"></i>기타 노선</span><span>▰ 접근 열차 (예시)</span>';
+  const paths=[
+    [[[550,445],[690,445]],[[790,445],[690,445]]],
+    [[[690,275],[690,445]],[[690,550],[690,445]]],
+    [[[220,165],[290,235]],[[390,235],[290,235]]],
+    [[[225,300],[290,235]],[[390,235],[290,235]]]
+  ];
+  function updateTrains() {
+    const now=new Date();
+    root.querySelectorAll(".train-marker").forEach(marker=>{
+      const routeIndex=Number(marker.dataset.route), direction=Number(marker.dataset.direction), route=routes[routeIndex];
+      const {remaining}=nextExampleArrival(route.station,route.line,direction,now);
+      const interval=arrivalSchedules[route.station][route.line][direction][0]*60;
+      const t=1-remaining/interval;
+      const [start,end]=paths[routeIndex][direction];
+      const x=start[0]+(end[0]-start[0])*t, y=start[1]+(end[1]-start[1])*t;
+      const angle=Math.atan2(end[1]-start[1],end[0]-start[0])*180/Math.PI;
+      marker.style.transform=`translate(${x}px,${y}px) rotate(${angle}deg)`;
+    });
+  }
+  updateTrains(); setInterval(updateTrains,1000);
+  const live=document.createElement("section");live.className="five-line-panel";root.after(live);
+  async function updateFiveLine() {
+    try {
+      const response=await fetch("http://127.0.0.1:8001/api/yeouido/arrivals");
+      const data=await response.json();
+      if(!response.ok)throw Error(data.detail);
+      live.replaceChildren();
+      const title=document.createElement("h3");title.textContent="5호선 여의도역 접근 열차 · 실제 위치";live.append(title);
+      for(const train of data.trains){const p=document.createElement("p");p.textContent=[train.direction,train.destination,train.position,train.remaining_seconds==null?train.message:train.remaining_seconds+"초 후"].filter(Boolean).join(" · ");live.append(p);}
+      if(!data.trains.length){const p=document.createElement("p");p.textContent="도착정보 없음";live.append(p);}
+    }catch(error){live.textContent="5호선 실시간 열차 위치 · "+error.message;}
+  }
+  updateFiveLine();setInterval(updateFiveLine,30000);
 } else {
   const repeat = (count, draw) => Array.from({length:count}, (_,i)=>draw(i)).join("");
   // Schematic projection along Yeouido's waterfront, west to east.
