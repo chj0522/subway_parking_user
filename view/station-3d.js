@@ -12,7 +12,7 @@
   Object.assign(sun.shadow.camera,{left:-650,right:650,top:650,bottom:-650,near:1,far:1800});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.6;scene.add(sun);
   const camera=new T.OrthographicCamera(-650,650,390,-390,1,2000);
   camera.position.set(380,650,720);camera.lookAt(0,0,0);
-  const frame=document.createElement("div");frame.className="park-scene";host.append(frame);
+  const frame=document.createElement("div");frame.className="park-scene";host.replaceChildren(frame);
   frame.append(renderer.domElement);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   const panel=document.createElement("div");host.append(panel);
@@ -232,9 +232,7 @@
     if(requesting||document.hidden)return;
     requesting=true;
     try{
-      const base=(window.TRANSIT_CONFIG?.modelApiUrl||"").replace(/\/$/,"");
-      if (!base) throw Error("실시간 도착정보 서버가 연결되지 않았습니다.");
-      const response=await fetch(base+"/subway-arrivals",{signal:AbortSignal.timeout(13000)});
+      const response=await window.fetchMapData("/subway-arrivals",{signal:AbortSignal.timeout(13000)});
       if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(error.detail||"도착 정보 조회 실패");}
       const rows=await response.json();received=Date.now();
       trains.forEach(t=>{

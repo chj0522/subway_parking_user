@@ -47,3 +47,7 @@ Supabase 기반 지하철·주차 예측, 문의·오류 신고, 공지 조회 �
 - [한강공원 통합주차포털](https://www.ihangangpark.kr/parking/region/region8)
 - [서울시 실시간 지하철 도착정보](https://data.seoul.go.kr/dataList/OA-12601/A/1/datasetView.do)
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) 및 서울시 시설 안내 — 지도 배치 참고 자료입니다.
+
+## GitHub Pages와 Supabase 배포
+
+3D 지도의 실시간 조회는 Supabase Edge Functions를 호출합니다. 배포와 인증키 설정은 [Supabase 배포 안내](supabase/README.md)를 참고합니다. 함수 배포 전에는 실시간 정보를 조회할 수 없습니다.

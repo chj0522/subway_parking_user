@@ -1,5 +1,4 @@
 function watchMapFeed(path, interval, apply) {
-  const base = (window.TRANSIT_CONFIG?.modelApiUrl || "").replace(/\/$/, "");
   let timer,
     loading = false,
     active = false,
@@ -11,7 +10,7 @@ function watchMapFeed(path, interval, apply) {
       loading = true;
       let readings = {};
       try {
-        const response = await fetch(base + path, {
+        const response = await window.fetchMapData(path, {
           cache: "no-store",
           signal: AbortSignal.timeout(13000),
         });
