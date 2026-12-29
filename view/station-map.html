@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>지하철 관제 | Station &amp; Parking</title>
     <link rel="stylesheet" href="style.css" />
-    <script src="arrival.js" defer></script>
-    <script src="selection-map.js" defer></script>
-<script src="connection.js" defer></script><script src="vendor/three.min.js" defer></script><script src="station-3d.js" defer></script>
+    <script src="station-map-data.js" defer></script>
+    <script src="connection.js" defer></script>
+    <script src="vendor/three.min.js" defer></script>
+    <script src="station-3d.js" defer></script>
     <script src="theme-icons.js" defer></script>
   </head>
   <body data-screen="station-map" data-theme="dark">
@@ -35,7 +36,7 @@
           ></a
         >
         <div class="theme-controls">
-          <span class="tag"><i></i> 예측 시뮬레이션</span>
+          <span class="tag"><i></i> 교통 수요 예측</span>
           <div class="theme-switch" role="group" aria-label="화면 테마">
             <button
               type="button"
@@ -155,7 +156,7 @@
             >
           </div>
         </nav>
-        <div class="side-status"><i></i> 예측 시뮬레이션</div>
+        <div class="side-status"><i></i> 교통 수요 예측</div>
       </aside>
       <main>
         <div class="hero">
@@ -177,13 +178,13 @@
               class="destination-symbol"
               style="--destination-color: #8952b3"
               >역</span
-            ><span><strong>여의도역</strong><small>9호선</small></span
+            ><span><strong>여의도역</strong><small>5호선 · 9호선</small></span
             ><span class="destination-arrow" aria-hidden="true">→</span></a
           >
         </div>
         <section class="card map-card">
           <div class="map-card-header">
-            <h2>서울 지하철 노선도</h2>
+            <h2>서울 지하철 3D 노선도</h2>
             <span class="map-status"><i></i> 실시간 도착 안내</span>
           </div>
           <div id="selection-map"></div>

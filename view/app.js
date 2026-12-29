@@ -177,6 +177,16 @@ function stationScene(boarding, alighting) {
   </div>
   <div class="scene-legend"><span><i class="waiting-dot"></i>승차 대기 ${waitingCount}명 표현</span><span><i class="exiting-dot"></i>하차 이동 ${exitingCount}명 표현</span></div>`;
 }
+// Visual preview only, used while parking forecasts are unavailable.
+function parkingPreview(minute, index, capacity) {
+  const anchors = [[0,.92],[480,.29],[720,.65],[1080,.18],[1260,.84],[1440,.92]];
+  const upper = anchors.findIndex(([time]) => time >= minute);
+  const [end, endRatio] = anchors[Math.max(0,upper)];
+  const [start, startRatio] = anchors[Math.max(0,upper-1)];
+  const progress = end === start ? 0 : (minute-start)/(end-start);
+  const ratio = Math.max(0, Math.min(1, startRatio+(endRatio-startRatio)*progress+(index===1?.03:0)));
+  return Math.round(capacity*ratio);
+}
 function parkingScene(available, capacity, previousAvailable) {
   const spaceCount = 24;
   const freeSpaces = Math.round(available / capacity * spaceCount);
@@ -219,14 +229,14 @@ function renderOverview() {
   const totals = hour => displayForecast(hour,indices[0]);
   const [boarding, alighting] = totals(Number(time.value));
   const demo=indices[0]===1&&!forecastAt(Number(time.value)).stations[1].every(Number.isFinite)&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="demo";
-  summary.innerHTML = (demo ? `<p class="demo-data-label">모델 테스트 · 가상 입력 데이터</p>` : "") + [["예측 승차", boarding], ["예측 하차", alighting], ["전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
+  summary.innerHTML = (demo ? `<p class="demo-data-label">학습 모델 예측 · 5호선 입력 이력: 예시 데이터</p>` : "") + [["예측 승차", boarding], ["예측 하차", alighting], ["전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
     `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>명</small></strong></div>`
   ).join("");
   const hours = Array.from({length: 19}, (_, index) => (index + 5) * 60);
   const max = Math.max(1,...hours.flatMap(totals));
   document.querySelector("#forecast-chart").innerHTML = hours.map(hour => {
     const [up, down] = totals(hour);
-    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"테스트 ":""}승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"테스트 ":""}하차 ${format(down)}명"></div></div><span>${minuteLabel(hour)}</span></div>`;
+    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"예시 이력 기반 ":""}승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"예시 이력 기반 ":""}하차 ${format(down)}명"></div></div><span>${minuteLabel(hour)}</span></div>`;
   }).join("");
 }
 
@@ -272,7 +282,7 @@ function render() {
     return `<article class="station-panel" data-station="${index}">
       <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?"5·9호선 합산":"신분당선"}</h3>
       <div class="lines">${station.lines.map(([name, color]) => `<span class="line" style="background:${color}">${name}</span>`).join("")}</div>
-      ${index===1&&!data.stations[index].every(Number.isFinite)?"<p class=\"demo-data-label\">모델 테스트 · 가상 이력 입력</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
+      ${index===1&&!data.stations[index].every(Number.isFinite)?"<p class=\"demo-data-label\">학습 모델 예측 · 5호선 입력 이력: 예시 데이터</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
       <div class="metrics">
         <div class="metric"><div class="label">예측 승차 인원</div><div class="value">${format(boarding)}<span class="unit">명</span></div></div>
         <div class="metric"><div class="label">예측 하차 인원</div><div class="value">${format(alighting)}<span class="unit">명</span></div></div>
@@ -284,8 +294,9 @@ function render() {
     const slot=yeouidoSlots.get(hour);
     const card=document.createElement("article");
     card.className="station-panel five-line-panel";
-    const title=document.createElement("h3");title.textContent="호선별 예측 및 실측";card.append(title);
-    for(const [label,pair] of [[slot?.display_source==="demo"?"5호선 모델 테스트":"5호선 예측",slot?.line5_display_prediction],["5호선 실측",slot?.line5_actual],["9호선 예측",slot?.line9_prediction],["9호선 실측",slot?.line9_actual],["합산 실측",slot?.actual]]) {
+    const title=document.createElement("h3");title.textContent="호선별 승하차 예측";card.append(title);
+    if(slot?.display_source==="demo"){const source=document.createElement("p");source.textContent="5호선 예측 입력: 예시 이력";card.append(source);}
+    for(const [label,pair] of [["5호선 예측",slot?.line5_display_prediction],["9호선 예측",slot?.line9_prediction]]) {
       const row=document.createElement("p");
       row.textContent=label+" · 승차 "+format(pair?.[0])+"명 / 하차 "+format(pair?.[1])+"명";
       card.append(row);
@@ -297,21 +308,22 @@ function render() {
   if (parkingCards) parkingCards.innerHTML = parking.map((lot, index) => {
     if (Number(selectedParking) !== index) return "";
     const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
-    if(!record)return `<article class="parking-panel"><h3>${lot.name}</h3><p>${escapeMessage(dataStatus)}</p></article>`;
-    const capacity=record.capacity;
-    const available = data.parking[index];
+    const hasPrediction = Number.isFinite(record?.available) && Number.isFinite(record?.capacity) && record.capacity > 0;
+    const capacity = hasPrediction ? record.capacity : lot.capacity;
+    const available = hasPrediction ? record.available : parkingPreview(Number(time.value),index,capacity);
     const percentage = Math.round(available / capacity * 100);
-    const prior = previousParking?.index === index ? previousParking.available : null;
-    previousParking = { index, available };
+    const prior = previousParking?.index === index && previousParking.capacity === capacity && previousParking.hasPrediction === hasPrediction ? previousParking.available : null;
+    previousParking = { index, available, capacity, hasPrediction };
     const difference = prior === null ? 0 : prior - available;
     return `<article class="parking-panel"><div class="station-indicator"><span class="station-signal"></span> 선택한 주차장</div>
       <h3>${lot.name}</h3>
       <div class="label">예측 주차 가능 대수</div>
-      <div class="value parking-value">${format(available)}<span class="unit">대</span></div>
+      <div class="value parking-value">${format(hasPrediction ? available : null)}<span class="unit">대</span></div>
+      ${hasPrediction ? "" : `<p class="demo-data-label">예측 데이터 미수집 · 예시 차량 배치</p>`}
       ${parkingScene(available, capacity, prior)}
-      <div class="vehicle-change" role="status">${difference > 0 ? `입차 예측 ↑ ${format(difference)}대` : difference < 0 ? `출차 예측 ↓ ${format(-difference)}대` : "선택 시간대 주차 현황"}</div>
-      <div class="track" role="meter" aria-label="예상 여유 비율" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:${percentage}%"></div></div>
-      <div class="detail"><span>예상 여유 <span class="parking-percentage">${percentage}%</span></span><span>전체 ${capacity}대</span></div>
+      <div class="vehicle-change" role="status">${difference > 0 ? `${hasPrediction ? "입차 예측" : "예시 입차"} ↑ ${format(difference)}대` : difference < 0 ? `${hasPrediction ? "출차 예측" : "예시 출차"} ↓ ${format(-difference)}대` : hasPrediction ? "선택 시간대 주차 현황" : "예시 차량 이동 · 시간대를 변경해 보세요"}</div>
+      <div class="track" role="meter" aria-label="${hasPrediction ? "예상 여유 비율" : "예시 여유 비율"}" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:${percentage}%"></div></div>
+      <div class="detail"><span>${hasPrediction ? "예상 여유" : "예시 여유"} <span class="parking-percentage">${percentage}%</span></span><span>${hasPrediction ? "전체" : "예시 전체"} ${capacity}대</span></div>
     </article>`;
   }).join("");
   if (parkingCards) animateParkingGauge();
@@ -321,6 +333,7 @@ function render() {
 function animateParkingGauge() {
   cancelAnimationFrame(parkingGaugeFrame);
   const meter = parkingCards.querySelector(".track");
+  if (!meter) return;
   const fill = meter.querySelector(".fill");
   const label = parkingCards.querySelector(".parking-percentage");
   const target = Number(meter.getAttribute("aria-valuenow"));
