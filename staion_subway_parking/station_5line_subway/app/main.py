@@ -113,8 +113,8 @@ def predict(request: ForecastRequest):
     issued = seoul_time(request.issued_at, "issued_at")
     if target.minute or target.second or target.microsecond or target.hour not in range(6,24):
         raise HTTPException(422, "예측 시간은 06:00~23:00 정각이어야 합니다.")
-    if issued != target:
-        raise HTTPException(422, "현재 모델은 해당 시간대 시작 시점의 예측만 지원합니다.")
+    if issued > target or target - issued > timedelta(hours=1):
+        raise HTTPException(422, "예측 발행 시각은 대상 시간대 시작 전 1시간 이내여야 합니다.")
     kind_kor, is_holiday = day_type(target.date())
     if kind_kor == "명절·연휴":
         raise HTTPException(422, "명절·연휴는 학습·평가 대상이 아니어서 예측을 제공하지 않습니다.")

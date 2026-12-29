@@ -46,7 +46,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 `POST /predict`는 여의도역 5호선의 한 시간대 승하차를 함께 반환합니다. 모든 시간은 `+09:00` 시간대를 명시합니다.
 
 - `target_time`: 예측 시간대 시작. 06:00~23:00 정각.
-- `issued_at`: 현재 모델은 해당 시간대 시작 시점 예측만 지원하므로 `target_time`과 같아야 합니다.
+- `issued_at`: 목표 시작 시각보다 늦지 않고 최대 1시간 이전인 실제 발행 시각. 입력의 `available_at`은 이 시각을 넘길 수 없습니다. 기존 검증 점수는 시간대 시작 시점 기준이며, 사전 발행은 별도 정확도 검증이 필요합니다.
 - `history`: 과거 시간대 시작 `interval_start`, 실제 데이터 수집 가능 시각 `available_at`, 해당 시간대 `boarding`, `alighting`. 각 기록은 구간 종료 후 실제 제공됐고 `issued_at` 이전이어야 합니다. 최근 7일의 같은 시간대 승하차를 채우는 것이 좋습니다.
 - `weather`: 주말 승차 예측에 필수. 목표 시간 직전 시간의 `observation_time`, 실제 제공된 `available_at`, `temperature`, `feels_like`.
 
