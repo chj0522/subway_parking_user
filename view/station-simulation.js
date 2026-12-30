@@ -11,7 +11,7 @@
     else {const hour=latest.minute/60,rush=Math.max(0,1-Math.abs(hour-8)/3,1-Math.abs(hour-18)/3);target=Math.round(18+60*rush);level=target>=65?'busy':target>=30?'moderate':'free';}
     const label={free:'여유',moderate:'보통',busy:'혼잡'}[level],sample=manual!==null||!latest.hasPrediction;
     const time=String(Math.floor(latest.minute/60)).padStart(2,'0')+':'+String(latest.minute%60).padStart(2,'0');
-    const source=manual?'혼잡도 미리보기 · 예시 동선':latest.hasPrediction?(latest.estimate?'학습 모델 정적 예측 · 최근 실측 미입력':latest.partial?'일부 노선 예측 규모에 비례한 표현':'승하차 예측 규모에 비례한 표현'):latest.demo?'예시 이력 기반 · 예시 동선':'예측 데이터 미수집 · 시간대별 예시';
+    const source=manual?'혼잡도 미리보기 · 예시 동선':latest.hasPrediction?(latest.estimate?'관리자 게시 학습 모델 예측 · 과거 관측 패턴 기반 · 신규 실측 미입력':latest.partial?'일부 노선 예측 규모에 비례한 표현':'승하차 예측 규모에 비례한 표현'):latest.demo?'예시 이력 기반 · 예시 동선':'예측 데이터 미수집 · 시간대별 예시';
     $('#station-flow-source').textContent=`${latest.name} · ${latest.day} ${time} · ${source}`;
     $('#station-flow-level').textContent=label;$('#station-flow-level').dataset.level=level==='free'?'free':level==='moderate'?'moderate':'busy';
     document.querySelectorAll('[data-station-crowd]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.stationCrowd===manual)));

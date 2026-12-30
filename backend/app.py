@@ -26,7 +26,7 @@ app.add_middleware(
     allow_methods=["POST", "GET"],
     allow_headers=["Content-Type"],
 )
-STATIONS = {("9호선", "여의도"): "yeouido-9", ("신분당선", "강남"): "gangnam-sinbundang"}
+STATIONS = {("5호선", "여의도"): "yeouido-5", ("9호선", "여의도"): "yeouido-9", ("신분당선", "강남"): "gangnam-sinbundang"}
 DIRECTIONS = {"승차": "boarding", "하차": "alighting"}
 
 class ForecastRequest(BaseModel):
@@ -46,22 +46,33 @@ def published_forecast(body: ForecastRequest):
     key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
     if urlsplit(base).scheme != "https" or not key.startswith("sb_publishable_"):
         raise HTTPException(503, "Supabase 공개 조회 설정이 필요합니다.")
-    query = urlencode({
+    filters = {
         "station_line_id": f"eq.{station}",
         "target_at": f"eq.{body.date.isoformat()}T{body.hour:02d}:00:00+09:00",
-        "model_version": "like.plus-*",
         "select": f"{direction},model_version,generated_at",
         "limit": 1,
-    })
+    }
+    if station != "yeouido-5":
+        filters["model_version"] = "like.plus-*"
+
+    def read(table):
+        with urlopen(Request(f"{base}/rest/v1/{table}?{urlencode(filters)}", headers={"apikey": key}), timeout=8) as response:
+            return json.load(response)
+
+    source = "published_prediction"
     try:
-        with urlopen(Request(f"{base}/rest/v1/station_latest_prediction?{query}", headers={"apikey": key}), timeout=8) as response:
-            rows = json.load(response)
+        rows = read("station_latest_prediction")
+        if station == "yeouido-5" and (not rows or rows[0][direction] is None):
+            rows = read("yeouido_line5_estimates")
+            source = "historical_reference_estimate"
     except (URLError, HTTPError, TimeoutError, ValueError):
         raise HTTPException(502, "Supabase의 게시 예측 조회에 실패했습니다.") from None
     if not rows or rows[0][direction] is None:
-        raise HTTPException(404, "이 시간대에 게시된 플러스 예측이 없습니다.")
+        raise HTTPException(404, "이 시간대에 게시된 예측이 없습니다.")
     row = rows[0]
-    return {"prediction": row[direction], "model_version": row["model_version"], "generated_at": row["generated_at"]}
+    return {"prediction": row[direction], "model_version": row["model_version"],
+            "generated_at": row["generated_at"], "source": source}
+
 
 # TOPIS road map axis IDs. Direction 1 is southbound on these bridges,
 # clockwise on the riverside loop, and toward Yeouigyo on Uisadang-daero.

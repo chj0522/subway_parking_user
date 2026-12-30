@@ -1,59 +1,10 @@
-# Supabase 연결 계획
+# Supabase 공개 조회
 
-예측 모델은 API 요청의 `history`와 `weather`를 입력으로 사용합니다. 하단의 게시 모듈로 Supabase 연동을 준비했으며 실제 수집 자동화 및 운영 INSERT 검증은 필요합니다.
+User는 Admin이 생성해 게시한 예측을 조회합니다.
 
-## 예정 데이터 흐름
+- `station_latest_prediction`: 운영 게시 예측
+- `yeouido_line5_estimates`: Admin의 과거 관측 패턴 및 기상 예보 기반 추정
+- `yeouido-weather` Edge Function: Admin 예측 생성 시 이용하는 여의도역 시간별 기상 예보
+- `subway-arrivals` Edge Function: 열차 도착정보
 
-1. 수집기가 서울 열린데이터의 여의도역 5호선 시간대별 승하차를 수집합니다.
-2. 수집기가 관측 기온·체감온도와 **실제로 확인된 제공 또는 수집 시각**을 함께 수집합니다.
-3. 원본 관측값과 입수 시각을 Supabase Postgres에 저장합니다.
-4. 예측 서버가 목표 시각에 이용 가능했던 과거 데이터만 조회해 모델에 전달합니다.
-5. 필요하면 예측 결과와 모델 버전을 저장하고 앱에 반환합니다.
-
-## 저장할 정보 제안
-
-실제 테이블 이름과 정책은 서비스 요구사항 및 연결된 프로젝트를 확인한 뒤 결정합니다.
-
-| 데이터 | 필요한 정보 | 사용하는 이유 |
-| --- | --- | --- |
-| 시간대별 승하차 | 호선, 역 식별자, 시간대 시작, 승차, 하차, 출처, 실제 수집·가용 시각 | 과거 1~7일 같은 시간대 Feature와 데이터 지연 확인 |
-| 시간별 날씨 | 지역·관측소, 관측 시각, 기온, 체감온도, 출처, 실제 수집·가용 시각 | 주말 승차의 직전 시간 기상 입력 |
-| 예측 결과 | 역·호선, 대상 시간, 발행 시간, 승차·하차 예측, 모델 버전, 사용 데이터 시각 | 앱 제공 및 사후 성능 확인 |
-
-시간은 시간대가 포함된 값으로 관리하고 앱에서는 한국 시간으로 표시합니다. 동일 시간대 자료가 수정될 수 있으므로 최신값만 덮어쓰면 과거 시점의 예측을 정확히 재현하기 어렵습니다. 원본 버전과 수집 시각 보존 방식을 정해야 합니다.
-
-## 연결 전 결정 사항
-
-- 서울 열린데이터가 제공하는 시간대별 승하차의 **실제 공개 지연**과 수집 주기를 확인합니다. 현재 모델 평가는 시간대 종료 후 즉시 확보된다고 가정합니다.
-- API 서버가 과거 데이터 조회와 예측 결과 저장을 담당할지, 앱이 허용된 결과를 직접 읽을지 결정합니다. 앱이 개인별 데이터를 다룬다면 사용자별 접근 범위도 정합니다.
-- 공개 API에서 접근할 테이블에는 필요한 권한과 RLS 정책을 설정합니다. RLS는 행 접근을 제어하며, 테이블을 Data API에 노출하는 설정·권한과는 별개입니다.
-- 브라우저·모바일 앱에는 Supabase secret/service-role 키를 포함하지 않습니다. 서버에서 해당 키를 쓴다면 환경 변수 등으로 관리하며 RLS 우회를 고려해 서버의 권한을 제한합니다.
-- 모델 파일은 현재 `models/`의 로컬 파일입니다. Supabase Storage에 저장하거나 다른 저장소를 사용할지는 아직 결정하지 않았습니다.
-
-참고: [Supabase API 키](https://supabase.com/docs/guides/getting-started/api-keys), [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security), [Data API 접근 관리](https://supabase.com/docs/guides/api/securing-your-api).
-
-## 9호선·신분당선과 동일한 게시 흐름
-
-`app/publisher.py`는 실제 수집된 승하차 이력과 필요한 기상 정보를 입력받아 모델을 실행한 뒤 다음 항목을 **하나의 PostgreSQL 트랜잭션**으로 기록하는 SQL을 생성합니다.
-
-1. `subway_private.model_versions`: 모델 파일 해시를 포함한 버전 등록
-2. `subway_private.forecast_runs`: 실제 발행·생성 시각과 입력 가용 시각 등록
-3. `public.station_prediction`: `yeouido-5` 예측 행 등록
-4. `public.station_publication`: 게시 포인터 갱신. 기존 게시보다 새 실행일 때만 교체
-5. `station_latest_prediction` 뷰를 통해 기존 사용자·관리자 화면에서 조회
-
-9호선·신분당선의 `Admin/backend/supabase/forecast/publish.py`와 같은 테이블과 공개 조회 경로를 사용합니다. 한 번의 기록 실패는 전체 트랜잭션 롤백으로 처리됩니다. **공개용 Supabase 키로는 쓰지 않습니다.** Git에 비밀 키를 추가하지 않습니다.
-
-```bash
-# 현재 폴더(station_5line_subway)에서 실행
-# real_request.json은 실제로 수집된 자료만 포함해야 합니다.
-python -m app.publisher real_request.json --output output/publish_yeouido_5.sql
-# 서버 DB 접속 설정(PGHOST 등) 후 실행할 경우
-python -m app.publisher real_request.json --output output/publish_yeouido_5.sql --publish
-```
-
-실행에는 예측 대상 정각 전 최대 1시간 이내의 실제 `issued_at`, 발행 전에 수집된 과거 7일 이내 동일 시간대 승·하차 이력 1개 이상이 필요합니다. 주말 승차에는 목표 시간의 1시간 전 관측 기온·체감온도도 발행 전 확보돼야 합니다. `sample_request.json`은 가상 입력이라 게시용으로 사용할 수 없습니다. 대상 시각 시작 이후 생성한 값을 과거 예측인 것처럼 게시하지 않습니다.
-
-**주의:** 9호선은 여러 날을 미리 생성하는 구조이지만, 5호선은 기존 실험에서 시간대 시작 시점에 맞춰 학습·평가했습니다. 사전 발행은 게시 시각 제약에 맞춘 운영 기능이며, 그 정확도는 별도로 검증해야 합니다. 7일치 선행 예측이나 자동 스케줄이 연결된 상태는 아닙니다. 현재 공개 조회 기준 DB에는 5호선 실측·게시 예측이 없고, 이 프로젝트의 쓰기 권한과 실제 입력 자료도 확인되지 않았으므로 아직 운영 결과를 게시하지 않았습니다.
-
-시간대별 승하차 공개 API의 집계 단위와 실제 제공 시각은 출처별로 확인해야 하며, 제공 지연을 입력에 정확히 반영해야 합니다. 실시간 열차 도착은 별도 서울시 API 키가 필요합니다.
+공개 인증 키에는 예측 데이터 쓰기 권한이 없습니다. 모델 실행과 DB 게시 절차는 Admin 저장소에서 관리합니다.

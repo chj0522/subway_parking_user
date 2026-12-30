@@ -1,9 +1,0 @@
-{
-  "target_time": "2026-12-12T10:00:00+09:00",
-  "issued_at": "2026-12-12T10:00:00+09:00",
-  "history": [
-    {"interval_start": "2026-12-11T10:00:00+09:00", "available_at": "2026-12-11T11:00:00+09:00", "boarding": 1200, "alighting": 1100},
-    {"interval_start": "2026-12-05T10:00:00+09:00", "available_at": "2026-12-05T11:00:00+09:00", "boarding": 900, "alighting": 800}
-  ],
-  "weather": {"observation_time": "2026-12-12T09:00:00+09:00", "available_at": "2026-12-12T10:00:00+09:00", "temperature": 3.0, "feels_like": 0.0}
-}

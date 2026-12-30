@@ -33,7 +33,13 @@
     return data;
   }
   async function model(line, day, hour) {
-    if(line.external)throw new Error("팀원 5호선 모델은 DB에 게시된 결과로 조회합니다.");
+    if(line.id==="yeouido-5"){
+      const data=await yeouidoData(day);
+      const value=data.slots.find(slot=>slot.hour===hour)?.line5_display_prediction;
+      if(value)return value;
+      throw new Error("해당 시간의 5호선 게시 예측이 없습니다.");
+    }
+    if(line.external)throw new Error("해당 노선의 게시 예측을 조회해 주세요.");
     const published = await rows("station_latest_prediction", day);
     const existing = published.find(item => item.station_line_id === line.id && minute(item.target_at) === hour * 60);
     if (existing && Number.isFinite(existing.boarding) && Number.isFinite(existing.alighting)) {
@@ -56,12 +62,8 @@
   // GitHub Pages에서도 공개 DB에 게시된 실측·예측을 직접 조회합니다.
   async function yeouidoData(day) {
     const [forecasts, actuals, estimates] = await Promise.all([
-      rows("station_latest_prediction", day), rows("station_actual", day),
-      fetch("line5-estimates.json").then(response => {
-        if (!response.ok) throw new Error("5호선 모델 예측 파일 조회 실패");
-        return response.json();
-      }).then(payload => payload.rows.filter(row => date(new Date(row.target_at)) === day))
-        .catch(() => [])
+      rows("station_latest_prediction", day), Promise.resolve([]),
+      rows("yeouido_line5_estimates", day, "station_line_id,target_at,generated_at,model_version,boarding,alighting,reference_anchor,reference_through,weather_source,temperature,feels_like")
     ]);
     const index = list => {
       const result = new Map();
@@ -91,6 +93,7 @@
       const source = prediction ? "prediction" : line5Display && !five ? "estimate" : display ? "partial" : "missing";
       return {hour, prediction, actual, display_prediction: display,
         line5_prediction: five, line5_display_prediction: line5Display, line9_prediction: nine,
+        line5_reference: five ? null : estimated.get("yeouido-5:" + stamp) || null,
         line5_actual: actualFive, line9_actual: actualNine,
         line9_prediction_available: Boolean(nine), line9_actual_available: Boolean(actualNine),
         display_source: source,
