@@ -129,7 +129,8 @@ if (mapConfig.clientId) {
     updateMap();
   };
   const script = document.createElement("script");
-  script.src = "https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=" + encodeURIComponent(mapConfig.clientId) + "&callback=initParkingMap";
+  script.src = "https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=" + encodeURIComponent(mapConfig.clientId);
+  script.onload = () => window.initParkingMap();
   script.onerror = () => { document.querySelector("#naver-map").textContent = "네이버 지도 불러오기 실패"; };
   document.head.append(script);
 }
