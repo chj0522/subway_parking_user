@@ -1,8 +1,8 @@
 // Configure a public Maps JavaScript client ID and server-side Directions endpoint.
 const mapConfig = {
-  clientId: "",
-  directionsEndpoint: "",
-  destinations: [null, null] // Verified [longitude, latitude] for each parking lot.
+  clientId: "roovmxdr7t",
+  directionsEndpoint: "https://hbvzouvjissprfzsiqtw.supabase.co/functions/v1/directions",
+  destinations: [[126.9398295, 37.5226], [126.9244149, 37.5323795]] // 제1, 제3주차장 [경도, 위도]
 };
 const destination = document.querySelector("#destination");
 const locate = document.querySelector("#locate");
