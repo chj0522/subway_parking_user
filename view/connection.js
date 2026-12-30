@@ -4,5 +4,6 @@ window.TRANSIT_CONFIG = {
   supabasePublishableKey: "sb_publishable_hnMSiKYox1x5ZFuh8VoIWQ_yOkYP_LB",
   modelApiUrl: "",
   yeouidoApiUrl: "",
+  gangnamApiUrl: window.location.pathname.startsWith("/web/") ? window.location.origin : "",
   captchaSiteKey: "",
 };
