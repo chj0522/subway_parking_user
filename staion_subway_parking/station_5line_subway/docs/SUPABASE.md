@@ -32,51 +32,28 @@
 
 참고: [Supabase API 키](https://supabase.com/docs/guides/getting-started/api-keys), [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security), [Data API 접근 관리](https://supabase.com/docs/guides/api/securing-your-api).
 
-## 프런트엔드 연결 구현
+## 9호선·신분당선과 동일한 게시 흐름
 
-기존 공개 Data API를 조회하여 `station_prediction` 및 `station_latest_prediction`의 컬럼을 확인했습니다. 프런트엔드의 `Transit.rows()`가 `station_latest_prediction`에서 `station_line_id = yeouido-5`를 읽습니다. 백엔드 `app/publisher.py`는 기존 모델을 실행한 후 `station_prediction`에 해당 형식으로 결과를 작성하도록 구현했습니다.
+`app/publisher.py`는 실제 수집된 승하차 이력과 필요한 기상 정보를 입력받아 모델을 실행한 뒤 다음 항목을 **하나의 PostgreSQL 트랜잭션**으로 기록하는 SQL을 생성합니다.
 
-5호선 결과는 여의도역 5호선 시뮬레이션 카드에서 표시합니다. 9호선 데이터와 별도로 확인할 수 있습니다.
+1. `subway_private.model_versions`: 모델 파일 해시를 포함한 버전 등록
+2. `subway_private.forecast_runs`: 실제 발행·생성 시각과 입력 가용 시각 등록
+3. `public.station_prediction`: `yeouido-5` 예측 행 등록
+4. `public.station_publication`: 게시 포인터 갱신. 기존 게시보다 새 실행일 때만 교체
+5. `station_latest_prediction` 뷰를 통해 기존 사용자·관리자 화면에서 조회
 
-### 실행 방법
-
-현재 모델이 지원하는 입력은 06~23시 정각, 해당 시각까지 확보된 관측 이력 및 주말 기상입니다. 예측 생성 시각은 실제 실행 시각으로 기록하며 과거 발행 시각으로 위조하지 않습니다.
-
-이 폴더에서 테스트 실행:
-
-```bash
-python -m app.publisher sample_request.json
-```
-
-운영 입력을 준비한 후 서버 환경변수 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`를 설정하고 실행:
+9호선·신분당선의 `Admin/backend/supabase/forecast/publish.py`와 같은 테이블과 공개 조회 경로를 사용합니다. 한 번의 기록 실패는 전체 트랜잭션 롤백으로 처리됩니다. **공개용 Supabase 키로는 쓰지 않습니다.** Git에 비밀 키를 추가하지 않습니다.
 
 ```bash
-python -m app.publisher real_request.json --publish
+# 현재 폴더(station_5line_subway)에서 실행
+# real_request.json은 실제로 수집된 자료만 포함해야 합니다.
+python -m app.publisher real_request.json --output output/publish_yeouido_5.sql
+# 서버 DB 접속 설정(PGHOST 등) 후 실행할 경우
+python -m app.publisher real_request.json --output output/publish_yeouido_5.sql --publish
 ```
 
-예시 입력은 게시하지 않습니다. 실제 관측 자료와 기상 수집 및 스케줄링 작업은 별도 연결이 필요합니다. 서버 키가 제공되지 않아 실제 DB INSERT는 검증하지 않았습니다. 직접 SQL 조회 권한도 확인되지 않았으므로 운영 테이블의 제약 및 쓰기 권한을 확인한 뒤 적용하세요.
+실행에는 예측 대상 정각 전 최대 1시간 이내의 실제 `issued_at`, 발행 전에 수집된 과거 7일 이내 동일 시간대 승·하차 이력 1개 이상이 필요합니다. 주말 승차에는 목표 시간의 1시간 전 관측 기온·체감온도도 발행 전 확보돼야 합니다. `sample_request.json`은 가상 입력이라 게시용으로 사용할 수 없습니다. 대상 시각 시작 이후 생성한 값을 과거 예측인 것처럼 게시하지 않습니다.
 
-## 사용자·관리자 공통 조회 백엔드
+**주의:** 9호선은 여러 날을 미리 생성하는 구조이지만, 5호선은 기존 실험에서 시간대 시작 시점에 맞춰 학습·평가했습니다. 사전 발행은 게시 시각 제약에 맞춘 운영 기능이며, 그 정확도는 별도로 검증해야 합니다. 7일치 선행 예측이나 자동 스케줄이 연결된 상태는 아닙니다. 현재 공개 조회 기준 DB에는 5호선 실측·게시 예측이 없고, 이 프로젝트의 쓰기 권한과 실제 입력 자료도 확인되지 않았으므로 아직 운영 결과를 게시하지 않았습니다.
 
-이 디렉터리에서 실행합니다.
-
-```bash
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
-```
-
-기존 Plus 모델은 8000번 포트를 유지합니다. 사용자·관리자 프런트엔드는 8001번의 공통 API를 조회합니다.
-
-- GET /api/yeouido/day?day=2026-12-29 — 시간별 예측 및 실측, 5·9호선 별도 결과와 합산 결과
-- GET /api/yeouido/arrivals — 여의도역 5호선 열차의 방향, 행선지, 도착 잔여 초, 현재 위치 메시지
-- 9호선 자료 미연동 시 합산에 0을 적용하며, 5호선 미수집 값은 null로 반환합니다.
-- 현재 모델의 지원 범위는 06~23시, 목표 시각까지 확보된 이력 및 주말 기상 입력입니다. 게시된 예측이 있으면 우선 사용하고, 이력이 있는 평일 구간은 기존 모델을 실행합니다. 미래 시간 또는 지원되지 않는 날짜의 미게시 예측은 비어 있습니다.
-- 서울시 시간대별 승하차 공개 API CardSubwayTime은 월별 집계이므로 당일 시간별 실측으로 사용할 수 없습니다. 현재 station_actual을 조회하며, 향후 티머니 실시간 제공처 또는 별도 수집기를 연결합니다.
-- TMONEY_ACTUAL_API_URL은 계약된 API에 맞춘 중계 어댑터 주소입니다. YYYY-MM-DD date와 station_line_id를 받아 station_line_id, target_at, collected_at, boarding, alighting 객체 배열을 반환해야 합니다. 실제 제공처 명세에 따라 인증과 변환을 구현해야 합니다.
-- .env의 SEOUL_SUBWAY_REALTIME_API_KEY에 서울시 실시간 지하철 API 인증키를 설정합니다. SEOUL_OPEN_DATA_API_KEY는 별도 통계 수집기용입니다. .env는 Git에서 제외되며 공개 정적 웹 서버는 view 및 index.html만 제공하도록 구성합니다.
-- 서울시 API의 위치는 역명 또는 이전 역 등 제공되는 위치 메시지입니다. 좌표가 없는 경우 역간 정확한 위치를 임의 생성하지 않습니다.
-
-참고: [서울시 실시간 도착정보](https://data.seoul.go.kr/dataList/OA-12764/F/1/datasetView.do), [서울시 시간대별 승하차 정보](https://data.seoul.go.kr/dataList/OA-12252/S/1/datasetView.do).
-
-## 통합 실행
-
-상위 `staion_subway_parking/` 디렉터리에서 `python main.py`를 실행합니다. 기본 포트는 8001입니다.
+시간대별 승하차 공개 API의 집계 단위와 실제 제공 시각은 출처별로 확인해야 하며, 제공 지연을 입력에 정확히 반영해야 합니다. 실시간 열차 도착은 별도 서울시 API 키가 필요합니다.

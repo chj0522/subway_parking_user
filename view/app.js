@@ -26,7 +26,7 @@ let yeouidoSlots = new Map();
 let yeouidoStatus = "5호선 데이터 조회 중";
 let liveTrains = [];
 let arrivalStatus = "실시간 도착정보 조회 중";
-const yeouidoApi = window.TRANSIT_CONFIG.yeouidoApiUrl || "http://127.0.0.1:8001";
+const yeouidoApi = (window.TRANSIT_CONFIG.yeouidoApiUrl || "").replace(/\/$/, "");
 const apiStore = new Map();
 const parkingStore = new Map();
 let dateToday = Transit.date();
@@ -82,14 +82,12 @@ async function loadDay(day, isParking) {
     const gangnam = loadGangnamDay(day);
     const published = loadPublishedDay(day);
     try {
-      const response=await fetch(yeouidoApi+"/api/yeouido/display?day="+encodeURIComponent(day));
-      if(!response.ok)throw Error("5호선 백엔드 연결 필요");
-      const payload=await response.json();
+      const payload = await Transit.yeouidoData(day);
       if (day !== dateToday) return;
-      yeouidoSlots=new Map(payload.slots.map(slot=>[slot.hour*60,slot]));
-      yeouidoStatus=payload.errors.length?"백엔드 연결됨 · 일부 데이터 조회 실패":"백엔드 연결됨";
+      yeouidoSlots = new Map(payload.slots.map(slot => [slot.hour * 60, slot]));
+      yeouidoStatus = "5·9호선 게시 예측을 확인하세요.";
       render();
-    } catch(error) {if(day===dateToday){yeouidoStatus=error.message;render();}}
+    } catch (error) { if(day===dateToday){yeouidoStatus = "Supabase 조회 실패: " + error.message; render();} }
     await Promise.allSettled([published, gangnam]);
     return;
   }
@@ -134,7 +132,7 @@ async function previewModel(button) {
   try {
     const previews=await Promise.all(ids.map(async id=>[id,await Transit.model(Transit.lines.find(line=>line.id===id),dateToday,slot/60)]));
     for(const [id,values] of previews)apiStore.set(id+":"+slot,values);
-    dataStatus="모델 API 미리보기입니다.";
+    dataStatus=window.TRANSIT_CONFIG.modelApiUrl ? "모델 API 미리보기입니다." : "Supabase 게시 예측입니다.";
   } catch(error) {dataStatus=error.message;}
   render();
 }
@@ -184,6 +182,7 @@ function arrivalBoard(station, index) {
 
 async function loadLiveArrivals() {
   try {
+    if (!yeouidoApi) throw Error("실시간 도착정보 서버가 연결되지 않았습니다.");
     const response=await fetch(yeouidoApi+"/api/yeouido/arrivals");
     const payload=await response.json();
     if(!response.ok)throw Error(payload.detail||"실시간 정보 조회 실패");
@@ -292,7 +291,7 @@ function renderOverview() {
   const summary = document.querySelector("#summary");
   if (!summary) return;
   const indices = [Number(selectedStation)];
-  document.querySelector("#overview-title").textContent = stations[indices[0]].name + (indices[0]===1 ? " 5·9호선 합산" : " 2호선·신분당선 합산") + " 시간대별 이용 현황";
+  document.querySelector("#overview-title").textContent = stations[indices[0]].name + (indices[0]===1 ? " 호선별 예측 합계" : " 2호선·신분당선 합산") + " 시간대별 이용 현황";
   document.querySelector("#station-first-tick").textContent = indices[0] === 0 ? "06시이전" : "05시";
   const selectedLabel = indices[0] === 0 && Number(time.value) < 360 ? "06시이전 (합산)" : minuteLabel(Number(time.value));
   document.querySelector("#station-time-label").textContent = selectedLabel;
@@ -302,8 +301,10 @@ function renderOverview() {
   const combined = indices[0] === 0 ? gangnamForecast(Number(time.value)) : null;
   const incomplete = combined && !combined.complete;
   const combinedNote = incomplete ? `<p class="demo-data-label">합산 미완료 · ${escapeMessage(combined.missing.join("·"))} 자료 없음${combined.available.length?` · ${escapeMessage(combined.available.join("·"))}만 반영`:""}</p>` : "";
-  const demo=indices[0]===1&&!forecastAt(Number(time.value)).stations[1].every(Number.isFinite)&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="demo";
-  summary.innerHTML = combinedNote + (demo ? `<p class="demo-data-label">학습 모델 예측 · 5호선 입력 이력: 예시 데이터</p>` : "") + [[incomplete?"반영된 노선 승차":"예측 승차", boarding], [incomplete?"반영된 노선 하차":"예측 하차", alighting], [incomplete?"반영된 노선 이용 인원":"전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
+  const demo=indices[0]===1&&!forecastAt(Number(time.value)).stations[1].every(Number.isFinite)&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="estimate";
+  const slot=indices[0]===1?yeouidoSlots.get(Math.floor(Number(time.value)/60)*60):null;
+  const partial=slot?.display_prediction&&(!slot.line5_display_prediction||!slot.line9_prediction);
+  summary.innerHTML = (partial ? `<p class="demo-data-label">일부 호선 예측 미게시 · 확보된 호선만 표시</p>` : "") + combinedNote + (demo ? `<p class="demo-data-label">학습 모델 예측 · 최근 실측 미입력</p>` : "") + [[incomplete?"반영된 노선 승차":"예측 승차", boarding], [incomplete?"반영된 노선 하차":"예측 하차", alighting], [incomplete?"반영된 노선 이용 인원":"전체 이용 인원", (boarding == null || alighting == null ? null : boarding + alighting)]].map(([label, value]) =>
     `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>명</small></strong></div>`
   ).join("");
   const hours = Array.from({length: 19}, (_, index) => (index + 5) * 60);
@@ -312,7 +313,7 @@ function renderOverview() {
     const [up, down] = totals(hour);
     const lineSum = indices[0] === 0 ? gangnamForecast(hour) : null;
     const sourceLabel = lineSum && !lineSum.complete ? `${lineSum.available.join("·") || "자료 없음"}만 반영 · ` : "";
-    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="${sourceLabel}${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"예시 이력 기반 ":""}승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="${sourceLabel}${indices[0]===1&&!forecastAt(hour).stations[1].every(Number.isFinite)?"예시 이력 기반 ":""}하차 ${format(down)}명"></div></div><span>${indices[0]===0&&hour<360?"06시이전":minuteLabel(hour)}</span></div>`;
+    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="${sourceLabel}${indices[0]===1&&yeouidoSlots.get(hour)?.display_source==="estimate"?"모델 추정 ":""}승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="${sourceLabel}${indices[0]===1&&yeouidoSlots.get(hour)?.display_source==="estimate"?"모델 추정 ":""}하차 ${format(down)}명"></div></div><span>${indices[0]===0&&hour<360?"06시이전":minuteLabel(hour)}</span></div>`;
   }).join("");
 }
 
@@ -353,13 +354,17 @@ function render() {
     const [boarding, alighting] = displayForecast(Number(time.value),index);
     const missing=boarding==null||alighting==null;
     const livePreview=lineGroups[index].some(id=>apiStore.has(id+":"+Math.floor(Number(time.value)/60)*60));
-    if(missing && index===1) return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${stationScene(0,0)}</article>`;
+    if(missing && index===1) {
+      const slot = yeouidoSlots.get(Math.floor(Number(time.value) / 60) * 60);
+      const lineText = (label, values) => `<p>${label}: ${values ? `승차 ${format(values[0])}명 · 하차 ${format(values[1])}명` : "게시된 예측 없음"}</p>`;
+      return `<article class="station-panel"><h3>여의도역</h3><p>${escapeMessage(yeouidoStatus)}</p>${lineText("5호선", slot?.line5_prediction)}${lineText("9호선", slot?.line9_prediction)}<p>확보된 호선의 예측값을 표시합니다.</p></article>`;
+    }
     if(missing) return `<article class="station-panel"><h3>${station.name} 2호선·신분당선 합산</h3><p>${escapeMessage(gangnamStatus)}</p><p>${escapeMessage(sinbundangStatus)}</p><button id="preview-model" type="button">예측 다시 조회</button></article>`;
     return `<article class="station-panel" data-station="${index}">
-      <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?"5·9호선 합산":"2호선·신분당선 합산"}</h3>
+      <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?(yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line5_display_prediction && yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line9_prediction ? "5·9호선 합산" : yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line5_display_prediction ? "5호선" : "9호선"):"2호선·신분당선 합산"}</h3>
       <div class="lines">${station.lines.map(([name, color]) => `<span class="line" style="background:${color}">${name}</span>`).join("")}</div>
       ${index===0?`<p>${escapeMessage(gangnamStatus)}</p><p>${escapeMessage(sinbundangStatus)}</p>${gangnamForecast(Number(time.value)).complete?"<p>2호선과 신분당선의 승차·하차를 각각 더한 인원입니다.</p>":`<p class="demo-data-label">합산 미완료 · ${escapeMessage(gangnamForecast(Number(time.value)).available.join("·"))}만 반영</p>`}`:""}
-      ${index===1&&!data.stations[index].every(Number.isFinite)?"<p class=\"demo-data-label\">학습 모델 예측 · 5호선 입력 이력: 예시 데이터</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
+      ${index===1&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="estimate"?"<p class=\"demo-data-label\">학습 모델 예측 · 최근 실측 미입력</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
       <div class="metrics">
         <div class="metric"><div class="label">${index===0&&!gangnamForecast(Number(time.value)).complete?"반영된 노선 승차 인원":"예측 승차 인원"}</div><div class="value">${format(boarding)}<span class="unit">명</span></div></div>
         <div class="metric"><div class="label">${index===0&&!gangnamForecast(Number(time.value)).complete?"반영된 노선 하차 인원":"예측 하차 인원"}</div><div class="value">${format(alighting)}<span class="unit">명</span></div></div>
@@ -391,13 +396,13 @@ function render() {
     const card=document.createElement("article");
     card.className="station-panel five-line-panel";
     const title=document.createElement("h3");title.textContent="호선별 승하차 예측";card.append(title);
-    if(slot?.display_source==="demo"){const source=document.createElement("p");source.textContent="5호선 예측 입력: 예시 이력";card.append(source);}
+    if(slot?.display_source==="estimate"){const source=document.createElement("p");source.textContent="5호선 학습 모델 예측 · 최근 실측 미입력";card.append(source);}
     for(const [label,pair] of [["5호선 예측",slot?.line5_display_prediction],["9호선 예측",slot?.line9_prediction]]) {
       const row=document.createElement("p");
       row.textContent=label+" · 승차 "+format(pair?.[0])+"명 / 하차 "+format(pair?.[1])+"명";
       card.append(row);
     }
-    if(!slot?.line9_prediction_available){const note=document.createElement("p");note.textContent="9호선 예측 미연동 · 0명 적용";card.append(note);}
+    if(!slot?.line9_prediction_available){const note=document.createElement("p");note.textContent="9호선 게시 예측 없음";card.append(note);}
     stationCards.append(card);
   }
 

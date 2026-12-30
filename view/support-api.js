@@ -1,26 +1,31 @@
-// 작업자 : 최현준
-// 작업일 : 2026-12-29
-
+// Supabase Data API를 사용하며 익명 인증 및 DB RLS 권한을 유지합니다.
 window.SupportAPI = {
-  async request(path, { client, method = "GET", body } = {}) {
-    const headers = { Accept: "application/json" };
-    if (client) {
-      const { data, error } = await client.auth.getSession();
-      if (error) throw error;
-      if (!data.session?.access_token) throw Error("로그인이 필요합니다.");
-      headers.Authorization = "Bearer " + data.session.access_token;
+  async request(path, {client, method = "GET", body} = {}) {
+    const table = {notices:"notices", inquiries:"inquiries", bug_reports:"bug_reports"}[path];
+    if (!table) throw new Error("지원하지 않는 요청입니다.");
+    const db = client || await Transit.db();
+    if (method === "GET") {
+      const fields = {notices:"id,category,title,content,created_at", inquiries:"id,category,subject,message,status,reply,created_at", bug_reports:"id,area,subject,description,status,reply,created_at"}[path];
+      let all = [], offset = 0;
+      while (true) {
+        const readTable = {notices:"notices", inquiries:"public_inquiries", bug_reports:"public_in_progress_bugs"}[path];
+        let q = db.from(readTable).select(fields).order("created_at", {ascending:false}).order("id", {ascending:false}).range(offset, offset + 99);
+        if (path === "notices") q = q.eq("published", true);
+        const {data, error} = await q;
+        if (error) {
+          if (error.code === "PGRST205") throw new Error("문의·신고 DB가 아직 구성되지 않았습니다.");
+          throw new Error("목록을 불러오지 못했습니다. " + error.message);
+        }
+        all.push(...data);
+        if (data.length < 100) return all;
+        offset += data.length;
+      }
     }
-    if (body !== undefined) headers["Content-Type"] = "application/json";
-    const base = (window.TRANSIT_CONFIG.supportApiUrl || window.TRANSIT_CONFIG.yeouidoApiUrl).replace(/\/$/, "");
-    const response = await fetch(base + "/api/" + path, {
-      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(15000)
-    });
-    const data = await response.json();
-    if (!response.ok) {
-      const message = typeof data.detail === "string" ? data.detail : "요청 내용을 확인해 주세요.";
-      throw Error(message);
+    if (method === "POST" && client && ["inquiries", "bug_reports"].includes(path)) {
+      const {data, error} = await db.from(path).insert(body).select().single();
+      if (error) throw new Error("접수하지 못했습니다. " + error.message);
+      return data;
     }
-    return data;
+    throw new Error("지원하지 않는 요청입니다.");
   }
 };

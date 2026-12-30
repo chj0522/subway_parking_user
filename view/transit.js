@@ -34,7 +34,12 @@
   }
   async function model(line, day, hour) {
     if(line.external)throw new Error("팀원 5호선 모델은 DB에 게시된 결과로 조회합니다.");
-    if (!config.modelApiUrl) throw new Error("모델 API 주소가 설정되지 않았습니다.");
+    const published = await rows("station_latest_prediction", day);
+    const existing = published.find(item => item.station_line_id === line.id && minute(item.target_at) === hour * 60);
+    if (existing && Number.isFinite(existing.boarding) && Number.isFinite(existing.alighting)) {
+      return [existing.boarding, existing.alighting];
+    }
+    if (!config.modelApiUrl) throw new Error("해당 시간의 게시 예측이 없습니다.");
     const out=await Promise.all(["승차","하차"].map(async type=>{
       const response=await fetch(config.modelApiUrl.replace(/\/$/,"")+"/predict-plus",{
         method:"POST",headers:{"Content-Type":"application/json"},
@@ -47,6 +52,51 @@
       return prediction;
     }));
     return out;
+  }
+  // GitHub Pages에서도 공개 DB에 게시된 실측·예측을 직접 조회합니다.
+  async function yeouidoData(day) {
+    const [forecasts, actuals, estimates] = await Promise.all([
+      rows("station_latest_prediction", day), rows("station_actual", day),
+      fetch("line5-estimates.json").then(response => {
+        if (!response.ok) throw new Error("5호선 모델 예측 파일 조회 실패");
+        return response.json();
+      }).then(payload => payload.rows.filter(row => date(new Date(row.target_at)) === day))
+        .catch(() => [])
+    ]);
+    const index = list => {
+      const result = new Map();
+      for (const row of list) {
+        const key = row.station_line_id + ":" + minute(row.target_at);
+        const old = result.get(key);
+        const stamp = row.generated_at || row.collected_at || "";
+        const previous = old?.generated_at || old?.collected_at || "";
+        if (!old || stamp > previous) result.set(key, row);
+      }
+      return result;
+    };
+    const predictions = index(forecasts), observed = index(actuals), estimated = index(estimates);
+    const pair = row => row && Number.isFinite(row.boarding) && Number.isFinite(row.alighting)
+      ? [row.boarding, row.alighting] : null;
+    const combine = (left, right) => left && right ? left.map((value, i) => value + right[i]) : null;
+    const slots = Array.from({length: 19}, (_, i) => {
+      const hour = i + 5, stamp = hour * 60;
+      const five = pair(predictions.get("yeouido-5:" + stamp));
+      const nine = pair(predictions.get("yeouido-9:" + stamp));
+      const actualFive = pair(observed.get("yeouido-5:" + stamp));
+      const actualNine = pair(observed.get("yeouido-9:" + stamp));
+      const prediction = combine(five, nine), actual = combine(actualFive, actualNine);
+      const fallback = pair(estimated.get("yeouido-5:" + stamp));
+      const line5Display = five || fallback;
+      const display = combine(line5Display, nine) || line5Display || nine;
+      const source = prediction ? "prediction" : line5Display && !five ? "estimate" : display ? "partial" : "missing";
+      return {hour, prediction, actual, display_prediction: display,
+        line5_prediction: five, line5_display_prediction: line5Display, line9_prediction: nine,
+        line5_actual: actualFive, line9_actual: actualNine,
+        line9_prediction_available: Boolean(nine), line9_actual_available: Boolean(actualNine),
+        display_source: source,
+        error: prediction && actual ? actual.map((value, i) => value - prediction[i]) : null};
+    });
+    return {date: day, slots, errors: []};
   }
   if (config.captchaSiteKey) {
     const form=document.querySelector("#contact-form, #bug-form, #bug-report-form");
@@ -76,5 +126,5 @@
     })().catch(error=>{anonymous=null;throw error;});
     return anonymous;
   }
-  window.Transit={db,rows,date,minute,model,lines,userClient};
+  window.Transit={db,rows,date,minute,model,lines,userClient,yeouidoData};
 })();

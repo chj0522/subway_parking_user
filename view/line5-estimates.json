@@ -1,0 +1,762 @@
+{
+  "generated_at": "2026-12-29T18:19:04.503004+09:00",
+  "source": "trained_model_missing_inputs",
+  "rows": [
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T06:00:00+09:00",
+      "boarding": 353,
+      "alighting": 1011
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T07:00:00+09:00",
+      "boarding": 809,
+      "alighting": 1785
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T08:00:00+09:00",
+      "boarding": 827,
+      "alighting": 2232
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T09:00:00+09:00",
+      "boarding": 827,
+      "alighting": 1268
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T10:00:00+09:00",
+      "boarding": 827,
+      "alighting": 1015
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T11:00:00+09:00",
+      "boarding": 827,
+      "alighting": 997
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T12:00:00+09:00",
+      "boarding": 827,
+      "alighting": 982
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T13:00:00+09:00",
+      "boarding": 827,
+      "alighting": 1009
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T14:00:00+09:00",
+      "boarding": 827,
+      "alighting": 930
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T15:00:00+09:00",
+      "boarding": 827,
+      "alighting": 967
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T16:00:00+09:00",
+      "boarding": 827,
+      "alighting": 975
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T17:00:00+09:00",
+      "boarding": 1088,
+      "alighting": 1010
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T18:00:00+09:00",
+      "boarding": 1115,
+      "alighting": 1033
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T19:00:00+09:00",
+      "boarding": 1016,
+      "alighting": 979
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T20:00:00+09:00",
+      "boarding": 829,
+      "alighting": 996
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T21:00:00+09:00",
+      "boarding": 836,
+      "alighting": 996
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T22:00:00+09:00",
+      "boarding": 827,
+      "alighting": 996
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-29T23:00:00+09:00",
+      "boarding": 809,
+      "alighting": 1054
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T06:00:00+09:00",
+      "boarding": 327,
+      "alighting": 979
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T07:00:00+09:00",
+      "boarding": 782,
+      "alighting": 1767
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T08:00:00+09:00",
+      "boarding": 799,
+      "alighting": 2211
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T09:00:00+09:00",
+      "boarding": 799,
+      "alighting": 1231
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T10:00:00+09:00",
+      "boarding": 799,
+      "alighting": 975
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T11:00:00+09:00",
+      "boarding": 799,
+      "alighting": 963
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T12:00:00+09:00",
+      "boarding": 799,
+      "alighting": 949
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T13:00:00+09:00",
+      "boarding": 799,
+      "alighting": 975
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T14:00:00+09:00",
+      "boarding": 799,
+      "alighting": 903
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T15:00:00+09:00",
+      "boarding": 799,
+      "alighting": 935
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T16:00:00+09:00",
+      "boarding": 799,
+      "alighting": 942
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T17:00:00+09:00",
+      "boarding": 1057,
+      "alighting": 977
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T18:00:00+09:00",
+      "boarding": 1076,
+      "alighting": 999
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T19:00:00+09:00",
+      "boarding": 981,
+      "alighting": 946
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T20:00:00+09:00",
+      "boarding": 801,
+      "alighting": 962
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T21:00:00+09:00",
+      "boarding": 809,
+      "alighting": 962
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T22:00:00+09:00",
+      "boarding": 799,
+      "alighting": 962
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-30T23:00:00+09:00",
+      "boarding": 781,
+      "alighting": 1021
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T06:00:00+09:00",
+      "boarding": 340,
+      "alighting": 993
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T07:00:00+09:00",
+      "boarding": 795,
+      "alighting": 1767
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T08:00:00+09:00",
+      "boarding": 813,
+      "alighting": 2211
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T09:00:00+09:00",
+      "boarding": 813,
+      "alighting": 1247
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T10:00:00+09:00",
+      "boarding": 813,
+      "alighting": 992
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T11:00:00+09:00",
+      "boarding": 813,
+      "alighting": 977
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T12:00:00+09:00",
+      "boarding": 813,
+      "alighting": 963
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T13:00:00+09:00",
+      "boarding": 813,
+      "alighting": 989
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T14:00:00+09:00",
+      "boarding": 813,
+      "alighting": 911
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T15:00:00+09:00",
+      "boarding": 813,
+      "alighting": 952
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T16:00:00+09:00",
+      "boarding": 813,
+      "alighting": 955
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T17:00:00+09:00",
+      "boarding": 1074,
+      "alighting": 991
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T18:00:00+09:00",
+      "boarding": 1078,
+      "alighting": 1010
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T19:00:00+09:00",
+      "boarding": 1001,
+      "alighting": 960
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T20:00:00+09:00",
+      "boarding": 815,
+      "alighting": 976
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T21:00:00+09:00",
+      "boarding": 822,
+      "alighting": 976
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T22:00:00+09:00",
+      "boarding": 816,
+      "alighting": 976
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2026-12-31T23:00:00+09:00",
+      "boarding": 795,
+      "alighting": 1035
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T06:00:00+09:00",
+      "boarding": 357,
+      "alighting": 371
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T07:00:00+09:00",
+      "boarding": 365,
+      "alighting": 572
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T08:00:00+09:00",
+      "boarding": 365,
+      "alighting": 711
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T09:00:00+09:00",
+      "boarding": 373,
+      "alighting": 832
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T10:00:00+09:00",
+      "boarding": 378,
+      "alighting": 892
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T11:00:00+09:00",
+      "boarding": 379,
+      "alighting": 1360
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T12:00:00+09:00",
+      "boarding": 587,
+      "alighting": 1358
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T13:00:00+09:00",
+      "boarding": 601,
+      "alighting": 1393
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T14:00:00+09:00",
+      "boarding": 633,
+      "alighting": 1211
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T15:00:00+09:00",
+      "boarding": 624,
+      "alighting": 1152
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T16:00:00+09:00",
+      "boarding": 664,
+      "alighting": 1068
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T17:00:00+09:00",
+      "boarding": 660,
+      "alighting": 853
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T18:00:00+09:00",
+      "boarding": 623,
+      "alighting": 739
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T19:00:00+09:00",
+      "boarding": 599,
+      "alighting": 530
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T20:00:00+09:00",
+      "boarding": 626,
+      "alighting": 446
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T21:00:00+09:00",
+      "boarding": 544,
+      "alighting": 396
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T22:00:00+09:00",
+      "boarding": 502,
+      "alighting": 362
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-01T23:00:00+09:00",
+      "boarding": 491,
+      "alighting": 351
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T06:00:00+09:00",
+      "boarding": 530,
+      "alighting": 375
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T07:00:00+09:00",
+      "boarding": 538,
+      "alighting": 584
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T08:00:00+09:00",
+      "boarding": 540,
+      "alighting": 727
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T09:00:00+09:00",
+      "boarding": 549,
+      "alighting": 855
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T10:00:00+09:00",
+      "boarding": 562,
+      "alighting": 916
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T11:00:00+09:00",
+      "boarding": 566,
+      "alighting": 1342
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T12:00:00+09:00",
+      "boarding": 747,
+      "alighting": 1340
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T13:00:00+09:00",
+      "boarding": 752,
+      "alighting": 1373
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T14:00:00+09:00",
+      "boarding": 782,
+      "alighting": 1218
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T15:00:00+09:00",
+      "boarding": 751,
+      "alighting": 1162
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T16:00:00+09:00",
+      "boarding": 794,
+      "alighting": 1145
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T17:00:00+09:00",
+      "boarding": 788,
+      "alighting": 908
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T18:00:00+09:00",
+      "boarding": 750,
+      "alighting": 741
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T19:00:00+09:00",
+      "boarding": 717,
+      "alighting": 534
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T20:00:00+09:00",
+      "boarding": 758,
+      "alighting": 465
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T21:00:00+09:00",
+      "boarding": 666,
+      "alighting": 403
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T22:00:00+09:00",
+      "boarding": 626,
+      "alighting": 367
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-02T23:00:00+09:00",
+      "boarding": 621,
+      "alighting": 357
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T06:00:00+09:00",
+      "boarding": 390,
+      "alighting": 315
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T07:00:00+09:00",
+      "boarding": 401,
+      "alighting": 515
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T08:00:00+09:00",
+      "boarding": 402,
+      "alighting": 668
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T09:00:00+09:00",
+      "boarding": 413,
+      "alighting": 766
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T10:00:00+09:00",
+      "boarding": 423,
+      "alighting": 819
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T11:00:00+09:00",
+      "boarding": 424,
+      "alighting": 1031
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T12:00:00+09:00",
+      "boarding": 638,
+      "alighting": 1029
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T13:00:00+09:00",
+      "boarding": 652,
+      "alighting": 1061
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T14:00:00+09:00",
+      "boarding": 672,
+      "alighting": 936
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T15:00:00+09:00",
+      "boarding": 657,
+      "alighting": 908
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T16:00:00+09:00",
+      "boarding": 694,
+      "alighting": 870
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T17:00:00+09:00",
+      "boarding": 690,
+      "alighting": 810
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T18:00:00+09:00",
+      "boarding": 648,
+      "alighting": 687
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T19:00:00+09:00",
+      "boarding": 624,
+      "alighting": 482
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T20:00:00+09:00",
+      "boarding": 635,
+      "alighting": 399
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T21:00:00+09:00",
+      "boarding": 573,
+      "alighting": 345
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T22:00:00+09:00",
+      "boarding": 530,
+      "alighting": 313
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-03T23:00:00+09:00",
+      "boarding": 531,
+      "alighting": 303
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T06:00:00+09:00",
+      "boarding": 376,
+      "alighting": 981
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T07:00:00+09:00",
+      "boarding": 834,
+      "alighting": 1756
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T08:00:00+09:00",
+      "boarding": 851,
+      "alighting": 2197
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T09:00:00+09:00",
+      "boarding": 851,
+      "alighting": 1250
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T10:00:00+09:00",
+      "boarding": 851,
+      "alighting": 980
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T11:00:00+09:00",
+      "boarding": 851,
+      "alighting": 935
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T12:00:00+09:00",
+      "boarding": 851,
+      "alighting": 928
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T13:00:00+09:00",
+      "boarding": 851,
+      "alighting": 954
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T14:00:00+09:00",
+      "boarding": 851,
+      "alighting": 902
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T15:00:00+09:00",
+      "boarding": 851,
+      "alighting": 904
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T16:00:00+09:00",
+      "boarding": 851,
+      "alighting": 923
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T17:00:00+09:00",
+      "boarding": 1088,
+      "alighting": 955
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T18:00:00+09:00",
+      "boarding": 1155,
+      "alighting": 1001
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T19:00:00+09:00",
+      "boarding": 1049,
+      "alighting": 921
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T20:00:00+09:00",
+      "boarding": 855,
+      "alighting": 938
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T21:00:00+09:00",
+      "boarding": 861,
+      "alighting": 938
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T22:00:00+09:00",
+      "boarding": 855,
+      "alighting": 938
+    },
+    {
+      "station_line_id": "yeouido-5",
+      "target_at": "2027-01-04T23:00:00+09:00",
+      "boarding": 833,
+      "alighting": 985
+    }
+  ]
+}
