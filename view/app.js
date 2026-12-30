@@ -8,8 +8,9 @@ const stations = [
   { name: "여의도역", lines: [["5호선", "#8854a8"], ["9호선", "#967b3e"]] }
 ];
 const parking = [
-  { name: "한강공원 제1주차장", capacity: 462 },
-  { name: "한강공원 제3주차장", capacity: 785 }
+  // capacity: 정식 주차면, maybeFull: "만차 가능성" 폭. 예측 모델(parking_model.py)과 같은 값입니다. (신현진, 2026-12-30)
+  { name: "한강공원 제1주차장", capacity: 462, maybeFull: 15 },
+  { name: "한강공원 제3주차장", capacity: 785, maybeFull: 35 }
 ];
 const format = value => value == null ? "—" : Math.round(value).toLocaleString("ko-KR");
 const stationCards = document.querySelector("#stations");
@@ -90,7 +91,28 @@ async function loadDay(day, isParking) {
     await Promise.allSettled([published, gangnam]);
     return;
   }
-  parkingStore.set(day,latest(await Transit.rows("parking_prediction",day),r=>r.parking_id+":"+Transit.minute(r.target_at)));
+  // 재학습 모델의 버전은 "parking1-날짜"입니다. 옛 모델이 저장한 "parking-1-..." 예측은 제외합니다. (신현진, 2026-12-30)
+  const rows = (await Transit.rows("parking_prediction",day)).filter(row => !row.model_version.startsWith("parking-"));
+  parkingStore.set(day,latest(rows,r=>r.parking_id+":"+Transit.minute(r.target_at)));
+}
+// 작업자 : 신현진 / 작업일 : 2026-12-30
+// 만차 기준은 최대 빈자리(capacity)에서 정식 주차면을 뺀 값입니다. 예측 모델·backend와 같은 기준으로 상태를 정합니다.
+function parkingStatus(record, index) {
+  const full = record.capacity - parking[index].capacity;
+  return {
+    label: record.available <= full ? "만차" : record.available <= full + parking[index].maybeFull ? "만차 가능성" : "여유",
+    officialLeft: Math.max(record.available - full, 0)
+  };
+}
+// 예측을 만든 시각을 한국 시간으로 표시합니다. 오늘 만든 예측이 아니면 날짜도 붙입니다.
+function madeLabel(record) {
+  const made = new Date(record.generated_at), day = Transit.date(made);
+  return `${day === Transit.date() ? "" : day.slice(5) + " "}${minuteLabel(koreaMinute(made))}에 만든 예측`;
+}
+// 가장 최근 예측이 30분 넘게 오래됐으면 갱신이 멈춘 것으로 봅니다. 지난 시각의 예측은 원래 오래됐으므로 전체에서 최신 시각을 찾습니다.
+function parkingStale(index) {
+  const times = [...(parkingStore.get(dateToday) || [])].filter(([key]) => key.startsWith(parkingIds[index] + ":")).map(([, row]) => Date.parse(row.generated_at));
+  return times.length > 0 && Date.now() - Math.max(...times) > 30 * 60000;
 }
 // 시간대와 날짜가 같은 게시 예측만 사용합니다.
 function publishedSinbundang(hour) {
@@ -143,6 +165,11 @@ function koreaMinute(date = new Date()) {
 function minuteLabel(minute) {
   return String(Math.floor(minute / 60) % 24).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
 }
+// 도착 시각의 예측 행 전체를 돌려줍니다. 길찾기에서 상태와 만든 시각까지 표시하는 데 씁니다. (신현진, 2026-12-30)
+async function parkingRecordAt(date, index) {
+  await parkingForecastAt(date, index);
+  return parkingStore.get(Transit.date(date))?.get(parkingIds[index]+":"+Math.floor(koreaMinute(date)/10)*10) ?? null;
+}
 async function parkingForecastAt(date, index) {
   const day=Transit.date(date);
   if (!parkingStore.has(day)) await loadDay(day,true);
@@ -159,9 +186,31 @@ function updateForecastTime() {
 }
 function refreshParkingNow() {
   if (!parkingTime) return;
+  // 자정이 지났으면 오늘 날짜로 바꿉니다. (신현진, 2026-12-30)
+  dateToday = Transit.date();
   parkingTime.value = Math.floor(koreaMinute() / 10) * 10;
+  parkingNowSlot = parkingTime.value;
   updateForecastTime();
-  loadDay(dateToday,true).then(()=>{dataStatus="예측 데이터가 없습니다.";render();}).catch(error=>{dataStatus=error.message;render();});
+  loadParking();
+}
+// 작업자 : 신현진 / 작업일 : 2026-12-30
+// 주차 예측을 새로 읽습니다. 실패하면 이미 받은 예측은 그대로 두고 이유만 기록합니다.
+let parkingNowSlot = "";
+let parkingLoadedAt = 0;
+async function loadParking() {
+  parkingLoadedAt = Date.now();
+  try {
+    await loadDay(dateToday, true);
+    // 길찾기에서 받아 둔 다른 날짜의 예측은 오래됐으므로 지우고, 필요할 때 다시 읽습니다.
+    for (const day of [...parkingStore.keys()]) if (day !== dateToday) parkingStore.delete(day);
+    dataStatus = "예측 준비 중";
+  } catch (error) { dataStatus = "예측을 불러오지 못했습니다. " + error.message; }
+  render();
+}
+// 페이지를 켜 둔 동안 10분마다 새 예측을 읽습니다. 직접 고른 시간대는 유지하고, 현재 시각을 보고 있었으면 현재 시각을 따라갑니다.
+function refreshParkingPeriodically() {
+  if (dateToday !== Transit.date() || parkingTime.value === parkingNowSlot) refreshParkingNow();
+  else loadParking();
 }
 let previousParking = null;
 let parkingGaugeFrame = 0;
@@ -251,16 +300,19 @@ function renderParkingOverview() {
   const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
   document.querySelector("#parking-overview-title").textContent = lot.name + " 시간대별 현황";
   if (!record) {
+    // 가짜 숫자 대신 "예측 준비 중" 또는 조회 실패 이유를 표시합니다. (신현진, 2026-12-30)
     summary.textContent=dataStatus;
     document.querySelector("#parking-chart").replaceChildren();
     return;
   }
   const available = forecastAt(Number(time.value)).parking[index];
-  summary.innerHTML = [["주차 가능", available], ["예상 주차 차량", record.capacity - available], ["전체 대수", record.capacity]].map(([label, value]) =>
+  summary.innerHTML = [["주차 가능", available], ["정식 면 남은 자리", parkingStatus(record, index).officialLeft], ["예상 주차 차량", record.capacity - available]].map(([label, value]) =>
     `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>대</small></strong></div>`
   ).join("");
   document.querySelector("#parking-chart").innerHTML = Array.from({length: 24}, (_, index) => index * 60).map(hour => {
     const amount = forecastAt(hour).parking[index];
+    // 예측이 없는 시간은 막대를 그리지 않습니다. (신현진, 2026-12-30)
+    if (amount == null) return `<div class="chart-group" title="예측 없음"><div class="bars"></div><span>${minuteLabel(hour)}</span></div>`;
     return `<div class="chart-group ${hour === Math.floor(Number(time.value) / 60) * 60 ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${amount / (parkingStore.get(dateToday)?.get(parkingIds[index]+":"+hour)?.capacity || record.capacity) * 100}%" title="${amount}대"></div></div><span>${minuteLabel(hour)}</span></div>`;
   }).join("");
 }
@@ -346,11 +398,13 @@ function render() {
     const hasPrediction = Number.isFinite(record?.available) && Number.isFinite(record?.capacity) && record.capacity > 0 && record.available >= 0 && record.available <= record.capacity;
     if(!hasPrediction){
       window.ParkingSimulation?.update({index,name:lot.name,available:null,capacity:lot.capacity,hasPrediction:false,minute:Number(time.value),day:dateToday});
-      return '<article class="parking-panel"><h3>'+lot.name+'</h3><div class="metric"><div class="label">예측 주차 가능 대수</div><div class="value">—</div></div><p>선택한 시간의 게시 예측이 없습니다.</p></article>';
+      return '<article class="parking-panel"><h3>'+lot.name+'</h3><div class="metric"><div class="label">예측 주차 가능 대수</div><div class="value">—</div></div><p class="parking-pending" role="status">'+escapeMessage(dataStatus)+'</p></article>';
     }
     const capacity = record.capacity;
     const available = record.available;
-    window.ParkingSimulation?.update({index, name:lot.name, available, capacity, hasPrediction, minute:Number(time.value), day:dateToday});
+    // 상태, 정식 면 남은 자리, 예측을 만든 시각을 함께 보여줍니다. (신현진, 2026-12-30)
+    const status = parkingStatus(record, index);
+    window.ParkingSimulation?.update({index, name:lot.name, available, capacity, hasPrediction, status:status.label, minute:Number(time.value), day:dateToday});
     const percentage = Math.round(available / capacity * 100);
     const prior = previousParking?.index === index && previousParking.capacity === capacity && previousParking.hasPrediction === hasPrediction ? previousParking.available : null;
     previousParking = { index, available, capacity, hasPrediction };
@@ -359,11 +413,14 @@ function render() {
       <h3>${lot.name}</h3></div><div class="parking-primary">
       <div class="label">예측 주차 가능 대수</div>
       <div class="value parking-value">${format(hasPrediction ? available : null)}<span class="unit">대</span></div></div></div>
+      <div class="parking-status-line"><span class="parking-status" data-status="${status.label}">${status.label}</span><span>정식 면 남은 자리 ${format(status.officialLeft)}대</span><span>${madeLabel(record)}</span></div>
+      ${parkingStale(index) ? `<p class="parking-stale">30분 넘게 새 예측이 없습니다. 실제와 다를 수 있습니다.</p>` : ""}
       ${hasPrediction ? "" : `<p class="demo-data-label">예측 데이터 미수집 · 아래 시뮬레이션은 예시 점유율을 표시합니다.</p>`}
 
       <div class="vehicle-change" role="status">${difference > 0 ? `이전 선택 대비 ${hasPrediction ? "예측" : "예시"} 주차 차량 +${format(difference)}대` : difference < 0 ? `이전 선택 대비 ${hasPrediction ? "예측" : "예시"} 주차 차량 −${format(-difference)}대` : hasPrediction ? "선택 시간대 주차 현황" : "아래 시뮬레이션에서 차량 흐름을 확인하세요"}</div>
       <div class="track" role="meter" aria-label="${hasPrediction ? "예상 여유 비율" : "예시 여유 비율"}" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:${percentage}%"></div></div>
-      <div class="detail"><span>${hasPrediction ? "예상 여유" : "예시 여유"} <span class="parking-percentage">${percentage}%</span></span><span>${hasPrediction ? "전체" : "예시 전체"} ${capacity}대</span></div>
+      <div class="detail"><span>${hasPrediction ? "예상 여유" : "예시 여유"} <span class="parking-percentage">${percentage}%</span></span><span>최대 ${capacity}대 (이중주차·갓길 포함)</span></div>
+      <p class="parking-disclaimer">예측값은 자리를 보장하지 않습니다.</p>
     </article>`;
   }).join("");
   if (parkingCards) animateParkingGauge();
@@ -435,7 +492,14 @@ if (stationDateInput) {
 }
 if (forecastSlider) {
   forecastSlider.addEventListener("input", updateForecastTime);
-  if (parkingTime) refreshParkingNow();
+  if (parkingTime) {
+    refreshParkingNow();
+    // 10분마다 새로 읽고, 화면을 닫아 뒀다가 다시 열면 10분이 지났을 때 바로 읽습니다. (신현진, 2026-12-30)
+    setInterval(refreshParkingPeriodically, 600000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && Date.now() - parkingLoadedAt >= 600000) refreshParkingPeriodically();
+    });
+  }
   else {
     stationTime.value = Math.max(300, Math.floor(koreaMinute() / 60) * 60);
     updateForecastTime();

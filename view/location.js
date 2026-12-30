@@ -100,9 +100,11 @@ routeButton.addEventListener("click", async () => {
     if (request !== routeRequest) return;
     duration.textContent = Math.ceil(route.summary.duration / 60000) + "분";
     const eta = new Date(Date.now() + route.summary.duration);
-    const predicted = await parkingForecastAt(eta, Number(destination.value));
-    arrivalParking.textContent = predicted == null ? "예측 없음" : predicted + "대";
-    arrivalParkingTime.textContent = minuteLabel(Math.floor(koreaMinute(eta) / 10) * 10) + " 기준 · 예시 예측";
+    // 도착 시각의 예상 빈자리에 상태와 예측을 만든 시각을 함께 표시합니다. (신현진, 2026-12-30)
+    const lotIndex = Number(destination.value);
+    const predicted = await parkingRecordAt(eta, lotIndex);
+    arrivalParking.textContent = predicted ? `${predicted.available}대 · ${parkingStatus(predicted, lotIndex).label}` : "예측 준비 중";
+    arrivalParkingTime.textContent = minuteLabel(Math.floor(koreaMinute(eta) / 10) * 10) + " 기준" + (predicted ? " · " + madeLabel(predicted) : "");
     arrival.textContent = eta.toLocaleTimeString("ko-KR", {timeZone:"Asia/Seoul",hour:"2-digit",minute:"2-digit"});
     routeStatus.textContent = "네이버 지도 자동차 경로";
     if (map && route.path?.length) {

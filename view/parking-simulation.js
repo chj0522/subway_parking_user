@@ -24,34 +24,47 @@
     host.dataset.outgoing=String(next.outgoing);
   }
   function updateUI() {
-    if (!latest) return;
+    if (!latest?.hasPrediction) return;
     const sample=!latest.hasPrediction || manualDensity!==null;
     const percent=Math.round(ratio*100);
     const time=String(Math.floor(latest.minute/60)).padStart(2,'0')+':'+String(latest.minute%60).padStart(2,'0');
     $('#simulation-source').textContent=`${latest.name} · ${time} · ${sample ? manualDensity===null?'예측 데이터 미수집 · 시간대별 예시':'혼잡도 미리보기 · 예시 배치':'선택 시간대 예측 기반'}`;
     $('#simulation-ratio-label').textContent=sample?'예시 점유율':'예측 점유율';
     $('#simulation-ratio').textContent=percent+'%';
-    const level=ratio>=.8?'busy':ratio>=.5?'moderate':'free';
+    // 예측 상태가 있으면 화면 위쪽의 여유·만차 가능성·만차와 같은 말을 씁니다. (신현진, 2026-12-30)
+    const level={'만차':'busy','만차 가능성':'moderate','여유':'free'}[latest.status] ?? (ratio>=.8?'busy':ratio>=.5?'moderate':'free');
+    const levelText=latest.status ?? (level==='busy'?'혼잡':level==='moderate'?'보통':'여유');
     $('#simulation-congestion').dataset.level=level;
-    $('#simulation-congestion').textContent=level==='busy'?'혼잡':level==='moderate'?'보통':'여유';
-    $('#simulation-demo').hidden=latest.hasPrediction;
+    $('#simulation-congestion').textContent=levelText;
+    $('#simulation-demo').hidden=true; // 예시 혼잡도는 실제 값으로 오해할 수 있어 감춥니다. (신현진, 2026-12-30)
     $('#simulation-demo').querySelectorAll('[data-simulation-density]').forEach(button=>button.setAttribute('aria-pressed',String(manualDensity===Number(button.dataset.simulationDensity))));
     $('#simulation-play').setAttribute('aria-pressed',String(playing));
     $('#simulation-play').textContent=playing?'Ⅱ 일시정지':'▷ 재생';
     host.dataset.source=sample?'example':'prediction';
     host.dataset.target=String(Math.round(ratio*TOTAL));
     host.setAttribute('aria-label',`${latest.name}, ${sample?'예시':'예측'} 점유율 ${percent}%, ${TOTAL}면으로 축약한 입체 주차장`);
-    $('#simulation-accessible-status').textContent=`${sample?'예시':'예측'} 점유율 ${percent}%, ${level==='busy'?'혼잡':level==='moderate'?'보통':'여유'}. ${playing?'차량 흐름 재생 중':'일시정지'}.`;
+    $('#simulation-accessible-status').textContent=`${sample?'예시':'예측'} 점유율 ${percent}%, ${levelText}. ${playing?'차량 흐름 재생 중':'일시정지'}.`;
   }
   function apply() {
-    if (!latest) return;
+    if (!latest?.hasPrediction) return;
     ratio=manualDensity ?? Math.max(0,Math.min(1,1-latest.available/latest.capacity));
     updateUI();
     engine?.apply(Math.round(ratio*TOTAL));
   }
+  // 작업자 : 신현진 / 작업일 : 2026-12-30
+  // 예측이 없으면 예시나 직전 시각의 그림이 남지 않도록 장면과 숫자를 감추고 "예측 준비 중"만 표시합니다.
+  function setPending(data) {
+    const pending=!data.hasPrediction;
+    for(const element of [host,$('#simulation-congestion'),document.querySelector('.simulation-metrics'),document.querySelector('.simulation-toolbar'),document.querySelector('.simulation-caption')])element.hidden=pending;
+    if(!pending)return;
+    latest={...data};signature='';manualDensity=null;
+    $('#simulation-source').textContent=`${data.name} · 예측 준비 중`;
+    $('#simulation-accessible-status').textContent='예측 준비 중';
+  }
   window.ParkingSimulation={update(data) {
+    setPending(data);
     if (!Number.isFinite(data.capacity)||data.capacity<=0||!Number.isFinite(data.available)) return;
-    const key=[data.index,data.day,data.minute,data.available,data.capacity,data.hasPrediction].join(':');
+    const key=[data.index,data.day,data.minute,data.available,data.capacity,data.hasPrediction,data.status].join(':');
     latest={...data};
     if(signature===key)return;
     signature=key;manualDensity=null;apply();
