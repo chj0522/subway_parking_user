@@ -17,6 +17,8 @@
     <script src="navigation.js" defer></script>
       <link rel="stylesheet" href="themes.css" />
     <link rel="stylesheet" href="parking-simulation.css" />
+    <!-- 주차 상태 표시 색 (신현진, 2026-12-30) -->
+    <link rel="stylesheet" href="parking-status.css" />
     <link rel="stylesheet" href="favorites.css?v=20261230-parking-stars" />
     <script src="favorites.js?v=20261230-parking-stars" defer></script>
 </head>
@@ -222,7 +224,7 @@
           <div class="simulation-metrics"><div><span id="simulation-ratio-label">예시 점유율</span><strong id="simulation-ratio">—</strong></div><div><span>표현 주차 차량</span><strong id="simulation-parked">—</strong></div><div><span>입차·주차 이동</span><strong id="simulation-incoming">0</strong></div><div><span>출차 이동</span><strong id="simulation-outgoing">0</strong></div></div>
           <div id="parking-simulation" class="parking-simulation" role="img" aria-label="선택 시간대의 점유율을 반영한 입체 주차장"><div class="simulation-loading">주차장 장면을 준비하고 있습니다.</div></div>
           <div class="simulation-toolbar"><div class="simulation-view-controls" role="group" aria-label="시뮬레이션 조작"><button id="simulation-play" type="button" aria-pressed="true">Ⅱ 일시정지</button><button id="simulation-speed" type="button" aria-label="재생 속도 1배">1×</button></div><span class="simulation-gesture">고정 시점 · 화면 자동 맞춤</span></div>
-          <div class="simulation-demo" id="simulation-demo"><span>예시 혼잡도 미리보기</span><div role="group" aria-label="예시 혼잡도 선택"><button type="button" data-simulation-density="0.15" aria-pressed="false">여유</button><button type="button" data-simulation-density="0.55" aria-pressed="false">보통</button><button type="button" data-simulation-density="0.92" aria-pressed="false">혼잡</button></div><button id="simulation-follow-time" type="button">선택 시간대로 복원 ↗</button></div>
+          <div class="simulation-demo" id="simulation-demo" hidden><span>예시 혼잡도 미리보기</span><div role="group" aria-label="예시 혼잡도 선택"><button type="button" data-simulation-density="0.15" aria-pressed="false">여유</button><button type="button" data-simulation-density="0.55" aria-pressed="false">보통</button><button type="button" data-simulation-density="0.92" aria-pressed="false">혼잡</button></div><button id="simulation-follow-time" type="button">선택 시간대로 복원 ↗</button></div>
           <div class="simulation-caption"><div class="simulation-legend"><span><i class="flow-in"></i>입차</span><span><i class="flow-park"></i>주차</span><span><i class="flow-out"></i>출차</span></div><p>140면으로 축약한 점유율 시각화입니다. 차량 이동은 흐름을 보여주는 연출이며 실제 차량 추적 정보가 아닙니다.</p></div>
           <p id="simulation-accessible-status" class="simulation-sr-only" role="status" aria-live="polite"></p>
         </section>
@@ -236,7 +238,7 @@
           <div id="parking-chart" class="forecast-chart"></div>
         </section>
 
-        <p class="notice">예측 결과는 데이터 수집 시점 및 모델 입력에 따라 달라질 수 있습니다.</p>
+        <p class="notice">예측값은 자리를 보장하지 않습니다. 예측 결과는 데이터 수집 시점 및 모델 입력에 따라 달라질 수 있습니다.</p>
       </main>
       <aside class="right-panel" aria-label="주차장 위치 및 길찾기">
         <div class="card location-panel">

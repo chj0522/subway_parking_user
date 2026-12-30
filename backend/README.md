@@ -27,3 +27,21 @@
 - `support_schemas.py`: 요청 입력 검증
 
 상위 `staion_subway_parking/`의 `main.py`를 실행하면 5호선 서버와 지원 기능 라우터가 같은 프로세스에서 동작합니다. 8001번 포트를 기본으로 사용합니다. 기존 Supabase 인증 토큰을 전달하여 RLS를 적용합니다. 공개 키 및 URL은 `staion_subway_parking/.env`의 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`로 설정합니다. 프론트엔드와 같은 프로젝트의 공개 키를 사용하고, 설정 변경 후 통합 서버를 재시작합니다. 관리자 계정은 Supabase Auth에 연결됩니다. 정적 배포 시 `view/connection.js`의 API 주소 및 서버 CORS 출처를 설정합니다.
+
+<!-- 작업자 : 신현진 / 작업일 : 2026-12-30 -->
+## 한강공원 주차장 예측 API
+
+`parking/router.py`는 여의도한강공원 1·3주차장 예측을 조회합니다. GitHub Actions(hangang-parking 저장소)가 10분마다 Supabase `parking_prediction` 표에 저장한 값을 읽기만 하며, 모델 실행이나 쓰기 기능은 없습니다. 설정은 위의 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`를 그대로 사용합니다.
+
+| 주소 | 기능 |
+|---|---|
+| `GET /api/parking` | 두 주차장의 현재 시각 예측 요약 |
+| `GET /api/parking/{parking_id}?date=2026-12-30` | 그날의 10분 단위 예측 (날짜를 비우면 오늘) |
+| `GET /api/parking/{parking_id}/arrival?at=2026-12-30T18:00` | 도착 시각의 예상 빈자리와 상태 |
+
+- `parking_id`는 `parking-1`(1주차장), `parking-3`(3주차장)이고 시각은 모두 한국 시간입니다.
+- `available`은 예상 빈자리, `official_available`은 정식 면 남은 대수입니다. `capacity`는 이중주차·갓길을 포함한 최대 빈자리로, 재학습하면 바뀔 수 있습니다.
+- 만차 기준은 `capacity - 정식 주차면`(462면, 785면)입니다. 빈자리가 기준 이하면 `만차`, 기준보다 15대(1주차장)·35대(3주차장) 이내로 많으면 `만차 가능성`, 그보다 많으면 `여유`입니다.
+- `stale`이 `true`이면 30분 넘게 새 예측이 없다는 뜻입니다.
+- 같은 시각의 예측이 여러 개면 가장 최근 것을 쓰고, 옛 모델이 저장한 예측(`parking-`로 시작하는 버전)은 제외합니다.
+- 없는 주차장이나 예측이 없는 날짜·시각은 404, 잘못된 날짜 형식은 422를 돌려줍니다.
