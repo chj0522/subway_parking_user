@@ -8,7 +8,9 @@
     <script src="arrival.js" defer></script>
     <script src="connection.js" defer></script>
     <script src="transit.js" defer></script>
-    <script src="app.js" defer></script>
+    <script src="gangnam-api.js?v=20261229" defer></script>
+    <script src="gangnam-combine.js?v=20261229-2" defer></script>
+    <script src="app.js?v=20261229-2" defer></script>
     <script src="theme-icons.js" defer></script>
   </head>
   <body data-screen="station" data-theme="dark">
@@ -164,7 +166,7 @@
           <div>
             <div class="eyebrow">SEOUL METRO · FORECAST</div>
             <h1>지하철 승하차 예측</h1>
-            <p>강남역 · 여의도역 시간대별 통합 예측</p>
+            <p>강남역 2호선·신분당선 / 여의도역 5·9호선 시간대별 합산 예측</p>
           </div>
         </div>
         <section>
@@ -180,6 +182,10 @@
           </div>
           <div class="card parking-control station-control">
             <div class="slider-heading">
+              <label for="station-date">예측 날짜</label>
+              <input id="station-date" type="date" min="2025-01-01" max="2027-12-31" aria-label="예측 날짜" />
+            </div>
+            <div class="slider-heading">
               <label for="station-time">예측 시간대</label
               ><output id="station-time-label" for="station-time"
                 >12:00–13:00</output
@@ -189,15 +195,15 @@
               id="station-time"
               type="range"
               min="300"
-              max="1440"
+              max="1380"
               step="60"
               value="720"
               aria-label="지하철 예측 시간대"
               aria-valuetext="12시"
             />
             <div class="slider-ticks">
-              <span>05시</span><span>12시</span><span>18시</span
-              ><span>00시</span>
+              <span id="station-first-tick">06시이전</span><span>12시</span><span>18시</span
+              ><span>23시</span>
             </div>
             <div
               id="stations"

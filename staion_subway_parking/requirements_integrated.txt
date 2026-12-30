@@ -1,0 +1,19 @@
+# 작업일 - 2026년 12월 29일 화요일
+# 작업자 - 양태건
+# 설명 - 강남역 2호선과 기존 통합 서버를 함께 검증한 실행 환경입니다.
+
+fastapi==0.141.1
+uvicorn==0.40.0
+pydantic==2.13.4
+numpy==2.4.6
+pandas==3.0.3
+scipy==1.18.0
+scikit-learn==1.9.0
+joblib==1.5.3
+torch==2.16.0
+catboost==1.2.10
+lightgbm==4.7.0
+threadpoolctl==3.5.0
+xgboost==3.4.1
+holidays==0.85
+python-dotenv==1.2.1
