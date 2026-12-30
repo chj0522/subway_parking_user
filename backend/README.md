@@ -26,4 +26,4 @@
 - `support_db.py`: Supabase 요청 및 인증 확인
 - `support_schemas.py`: 요청 입력 검증
 
-상위 `staion_subway_parking/`의 `main.py`를 실행하면 5호선 서버와 지원 기능 라우터가 같은 프로세스에서 동작합니다. 8001번 포트를 기본으로 사용합니다. 기존 Supabase 인증 토큰을 전달하여 RLS를 적용합니다. 공개 키 및 URL은 기존 서버 환경변수를 사용하며 관리자 계정은 Supabase Auth에 연결됩니다. 정적 배포 시 `view/connection.js`의 API 주소 및 서버 CORS 출처를 설정합니다.
+상위 `staion_subway_parking/`의 `main.py`를 실행하면 5호선 서버와 지원 기능 라우터가 같은 프로세스에서 동작합니다. 8001번 포트를 기본으로 사용합니다. 기존 Supabase 인증 토큰을 전달하여 RLS를 적용합니다. 공개 키 및 URL은 `staion_subway_parking/.env`의 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`로 설정합니다. 프론트엔드와 같은 프로젝트의 공개 키를 사용하고, 설정 변경 후 통합 서버를 재시작합니다. 관리자 계정은 Supabase Auth에 연결됩니다. 정적 배포 시 `view/connection.js`의 API 주소 및 서버 CORS 출처를 설정합니다.

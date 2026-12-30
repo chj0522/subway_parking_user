@@ -3,7 +3,7 @@ window.TRANSIT_CONFIG = {
   supabaseUrl: "https://hbvzouvjissprfzsiqtw.supabase.co",
   supabasePublishableKey: "sb_publishable_hnMSiKYox1x5ZFuh8VoIWQ_yOkYP_LB",
   modelApiUrl: "",
-  yeouidoApiUrl: "",
+  yeouidoApiUrl: window.location.pathname.startsWith("/web/") ? window.location.origin : "",
   gangnamApiUrl: window.location.pathname.startsWith("/web/") ? window.location.origin : "",
   captchaSiteKey: "",
 };

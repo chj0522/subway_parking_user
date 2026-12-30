@@ -56,13 +56,13 @@ app.include_router(bug_reports_router)
 app.include_router(notices_router)
 
 
-# 모델 파일을 제외한 화면 파일만 제공하고 첫 접속을 예측 화면으로 연결합니다.
+# 모델 파일을 제외한 화면 파일만 제공하고 첫 접속을 지하철·주차장 메인 화면으로 연결합니다.
 app.mount("/web", StaticFiles(directory=Path(__file__).resolve().parent.parent / "view", html=True), name="web")
 
 
 @app.get("/", include_in_schema=False)
 def home():
-    return RedirectResponse("/web/station.html?target=0")
+    return RedirectResponse("/web/index.html")
 
 
 @app.get("/health", tags=["서버 상태"])

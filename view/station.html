@@ -1,18 +1,28 @@
 <!doctype html>
 <html lang="ko">
   <head>
+    <script src="theme.js"></script>
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>지하철 관제 | Station &amp; Parking</title>
+    <title>지하철 승하차 예측 | Station &amp; Parking</title>
     <link rel="stylesheet" href="style.css" />
     <script src="arrival.js" defer></script>
     <script src="connection.js" defer></script>
     <script src="transit.js" defer></script>
     <script src="gangnam-api.js?v=20261229" defer></script>
     <script src="gangnam-combine.js?v=20261229-2" defer></script>
-    <script src="app.js?v=20261229-2" defer></script>
-    <script src="theme-icons.js" defer></script>
-  </head>
+    <script src="vendor/three.min.js" defer></script>
+    <script src="station-simulation.js" defer></script>
+    <script src="app.js?v=20261230-flow" defer></script>
+      <link rel="stylesheet" href="portal.css" />
+    <script src="navigation.js" defer></script>
+      <link rel="stylesheet" href="themes.css" />
+    <link rel="stylesheet" href="parking-simulation.css" />
+    <link rel="stylesheet" href="station-simulation.css" />
+    <link rel="stylesheet" href="favorites.css?v=20261230-parking-stars" />
+    <script src="favorites.js?v=20261230-parking-stars" defer></script>
+</head>
   <body data-screen="station" data-theme="dark">
     <header>
       <div class="shell top">
@@ -211,6 +221,16 @@
               aria-live="polite"
             ></div>
           </div>
+        </section>
+        <section class="card station-simulation-card" aria-labelledby="station-simulation-title">
+          <div class="simulation-heading"><div><div class="eyebrow">STATION IN MOTION</div><h2 id="station-simulation-title">역사 이용 흐름 시뮬레이션</h2><p id="station-flow-source">선택 시간대의 승하차 현황을 준비하고 있습니다.</p></div><span id="station-flow-level" class="congestion-badge">—</span></div>
+          <div class="station-journeys" aria-label="역사 이용 순서"><div><b>승차</b><span>입장</span><i>→</i><span>카드 태그</span><i>→</i><span>내려가기</span><i>→</i><span>열차 타기</span></div><div><b>하차</b><span>열차 내리기</span><i>→</i><span>올라가기</span><i>→</i><span>카드 태그</span><i>→</i><span>퇴장</span></div></div>
+          <div class="simulation-metrics station-flow-metrics"><div><span>표현 인원</span><strong id="station-flow-people">0</strong></div><div><span>개찰구 대기</span><strong id="station-flow-gates">0</strong></div><div><span>승강장 대기</span><strong id="station-flow-waiting">0</strong></div><div><span>승·하차 중</span><strong id="station-flow-doors">0</strong></div></div>
+          <div id="station-simulation" class="station-simulation" role="img" aria-label="개찰구, 에스컬레이터, 승강장을 지나는 사람들의 입체 이용 흐름"><div class="simulation-loading">입체 역사를 준비하고 있습니다.</div></div>
+          <div class="simulation-toolbar"><div class="simulation-view-controls" role="group" aria-label="사람 흐름 재생 조작"><button id="station-flow-play" type="button" aria-pressed="true">Ⅱ 일시정지</button><button id="station-flow-speed" type="button" aria-label="재생 속도 1배">1×</button></div><span class="station-train-state" id="station-train-state" role="status">열차 대기</span><span class="simulation-gesture">고정 시점 · 화면 자동 맞춤</span></div>
+          <div class="simulation-demo station-crowd-controls"><span>혼잡도 미리보기 · 예시</span><div role="group" aria-label="지하철 예시 혼잡도"><button type="button" data-station-crowd="free" aria-pressed="false">여유</button><button type="button" data-station-crowd="moderate" aria-pressed="false">보통</button><button type="button" data-station-crowd="busy" aria-pressed="false">혼잡</button></div><button id="station-flow-follow" type="button">선택 시간대로 복원 ↗</button></div>
+          <div class="simulation-caption"><div class="simulation-legend"><span><i class="flow-in"></i>승차 동선</span><span><i class="flow-out"></i>하차 동선</span></div><p>승하차 예측 규모를 축약한 개략 장면입니다. 혼잡 단계와 사람·열차의 이동은 설명용 연출입니다.</p></div>
+          <p id="station-flow-accessible" class="simulation-sr-only" role="status" aria-live="polite"></p>
         </section>
         <section class="overview">
           <div class="overview-head">

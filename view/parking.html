@@ -1,16 +1,25 @@
 <!doctype html>
 <html lang="ko">
   <head>
+    <script src="theme.js"></script>
+
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>주차장 관제 | Station &amp; Parking</title>
+    <title>주차 가능 대수 예측 | Station &amp; Parking</title>
     <link rel="stylesheet" href="style.css" />
     <script src="arrival.js" defer></script>
     <script src="connection.js" defer></script>
     <script src="transit.js" defer></script>
+    <script src="vendor/three.min.js" defer></script>
+    <script src="parking-simulation.js" defer></script>
     <script src="app.js" defer></script>
-    <script src="theme-icons.js" defer></script>
-  </head>
+      <link rel="stylesheet" href="portal.css" />
+    <script src="navigation.js" defer></script>
+      <link rel="stylesheet" href="themes.css" />
+    <link rel="stylesheet" href="parking-simulation.css" />
+    <link rel="stylesheet" href="favorites.css?v=20261230-parking-stars" />
+    <script src="favorites.js?v=20261230-parking-stars" defer></script>
+</head>
   <body data-screen="parking" data-theme="dark">
     <header>
       <div class="shell top">
@@ -178,6 +187,9 @@
               </button>
             </div>
           </div>
+          <div class="parking-favorite-selection" id="parking-favorite-selection">
+            <div><span>선택한 주차장</span><strong data-parking-favorite-name>여의도 한강공원 제1주차장</strong></div>
+          </div>
           <div class="card parking-control">
             <div class="slider-heading">
               <label for="parking-time">예측 시간대</label
@@ -204,6 +216,15 @@
               aria-live="polite"
             ></div>
           </div>
+        </section>
+        <section class="card parking-simulation-card" aria-labelledby="parking-simulation-title">
+          <div class="simulation-heading"><div><div class="eyebrow">PARKING IN MOTION</div><h2 id="parking-simulation-title">입체 주차 시뮬레이션</h2><p id="simulation-source">선택한 시간대의 주차 현황을 준비하고 있습니다.</p></div><span id="simulation-congestion" class="congestion-badge">—</span></div>
+          <div class="simulation-metrics"><div><span id="simulation-ratio-label">예시 점유율</span><strong id="simulation-ratio">—</strong></div><div><span>표현 주차 차량</span><strong id="simulation-parked">—</strong></div><div><span>입차·주차 이동</span><strong id="simulation-incoming">0</strong></div><div><span>출차 이동</span><strong id="simulation-outgoing">0</strong></div></div>
+          <div id="parking-simulation" class="parking-simulation" role="img" aria-label="선택 시간대의 점유율을 반영한 입체 주차장"><div class="simulation-loading">주차장 장면을 준비하고 있습니다.</div></div>
+          <div class="simulation-toolbar"><div class="simulation-view-controls" role="group" aria-label="시뮬레이션 조작"><button id="simulation-play" type="button" aria-pressed="true">Ⅱ 일시정지</button><button id="simulation-speed" type="button" aria-label="재생 속도 1배">1×</button></div><span class="simulation-gesture">고정 시점 · 화면 자동 맞춤</span></div>
+          <div class="simulation-demo" id="simulation-demo"><span>예시 혼잡도 미리보기</span><div role="group" aria-label="예시 혼잡도 선택"><button type="button" data-simulation-density="0.15" aria-pressed="false">여유</button><button type="button" data-simulation-density="0.55" aria-pressed="false">보통</button><button type="button" data-simulation-density="0.92" aria-pressed="false">혼잡</button></div><button id="simulation-follow-time" type="button">선택 시간대로 복원 ↗</button></div>
+          <div class="simulation-caption"><div class="simulation-legend"><span><i class="flow-in"></i>입차</span><span><i class="flow-park"></i>주차</span><span><i class="flow-out"></i>출차</span></div><p>140면으로 축약한 점유율 시각화입니다. 차량 이동은 흐름을 보여주는 연출이며 실제 차량 추적 정보가 아닙니다.</p></div>
+          <p id="simulation-accessible-status" class="simulation-sr-only" role="status" aria-live="polite"></p>
         </section>
         <section class="overview">
           <div class="overview-head">

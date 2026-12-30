@@ -14,6 +14,15 @@ python -m pip install -r requirements_integrated.txt
 python main.py
 ```
 
+Supabase 조회는 이 폴더의 `.env`에 아래 두 값을 설정합니다. `view/connection.js`에 설정된 프로젝트와 같은 주소·공개 키를 사용합니다.
+
+```dotenv
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
+```
+
+`.env.example`을 복사해 설정할 수 있으며, 값을 바꾼 뒤에는 통합 서버를 재시작합니다. `.env`는 Git에서 제외됩니다. 연결이 정상이어도 `parking_prediction`에 조회 가능한 예측이 없으면 주차장 화면은 예시를 표시합니다.
+
 검증 환경은 Python 3.14입니다. `requirements_integrated.txt`는 현재 두 날짜 유형의 모델과 통합 서버를 검증한 버전입니다. 기존 `requirements.txt`와 각 역의 라이브러리 버전 기록은 보존했습니다.
 
 웹 화면은 `http://127.0.0.1:8001/`, API 문서는 `http://127.0.0.1:8001/docs`입니다. 포트와 CORS는 기존 `api_settings.py` 및 최상위 `.env` 설정을 사용합니다. 5호선 개별 설정은 기존 `station_5line_subway/.env`를 사용합니다.
