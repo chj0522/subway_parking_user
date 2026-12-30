@@ -19,3 +19,13 @@ GitHub Pages can serve the frontend after deployment. Road speeds refresh every 
 TOPIS and parking responses depend on the upstream website formats. Seoul API key permissions and connectivity from the deployed Supabase region must be verified after deployment.
 
 The local FastAPI server remains available for forecasts and development, but the map feeds now use Supabase Edge Functions.
+
+## 여의도역 기상 예보
+
+`yeouido-weather`는 Open-Meteo의 여의도역 인근(37.5216, 126.9245) 시간별 기온과 체감온도 예보를 조회한다. 한국 시간 기준 과거 2일 및 향후 8일의 값을 반환하고 성공한 응답을 10분간 캐시한다. 별도의 API 인증키가 필요하지 않은 공개 예보 엔드포인트를 사용한다.
+
+```bash
+npx supabase functions deploy yeouido-weather --remote=hbvzouvjissprfzsiqtw --no-verify-jwt --use-api --yes
+```
+
+User와 Admin의 5호선 정적 예측 생성기는 이 함수를 호출하여 주말·공휴일 승차 모델의 직전 시간 기온·체감온도 특성을 반영한다. 예보 수신 시각 및 입력값은 예측 JSON에 포함되며 실시간 관측값을 의미하지 않는다.

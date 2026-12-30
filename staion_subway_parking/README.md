@@ -25,13 +25,13 @@ SUPABASE_PUBLISHABLE_KEY=sb_publishable_YOUR_PUBLIC_KEY
 
 검증 환경은 Python 3.14입니다. `requirements_integrated.txt`는 현재 두 날짜 유형의 모델과 통합 서버를 검증한 버전입니다. 기존 `requirements.txt`와 각 역의 라이브러리 버전 기록은 보존했습니다.
 
-웹 화면은 `http://127.0.0.1:8001/`, API 문서는 `http://127.0.0.1:8001/docs`입니다. 포트와 CORS는 기존 `api_settings.py` 및 최상위 `.env` 설정을 사용합니다. 5호선 개별 설정은 기존 `station_5line_subway/.env`를 사용합니다.
+웹 화면은 `http://127.0.0.1:8001/`, API 문서는 `http://127.0.0.1:8001/docs`입니다. 포트와 CORS는 기존 `api_settings.py` 및 최상위 `.env` 설정을 사용합니다. 5호선은 공개 Supabase 예측의 읽기 전용 조회이며 개별 공개 조회 설정은 `station_5line_subway/.env`를 사용합니다.
 
 | 구분 | 예측 POST | HTML용 날짜별 조회 GET |
 | --- | --- | --- |
 | 강남역 2호선 평일 | `/api/gangnam-2/weekday/predict` | `/api/gangnam-2/weekday/day?day=2026-12-30` |
 | 강남역 2호선 주말·공휴일 | `/api/gangnam-2/weekend/predict` | `/api/gangnam-2/weekend/day?day=2026-12-19` |
-| 여의도역 5호선 | `/api/yeouido-5/predict` | 기존 `/api/yeouido/day` 유지 |
+| 여의도역 5호선 | `/api/yeouido-5/predict` (게시 예측 조회) | 기존 `/api/yeouido/day` 유지 |
 
 강남역의 날짜 전체 예측 요청은 `{"date": "2026-12-30"}` 형식이며, 주말·공휴일 주소에는 해당 날짜 유형을 입력합니다. 날짜 유형이 맞지 않으면 HTTP 422를 반환합니다. 각 경로 아래 `/health`, `/model`과 HTML 조회 별칭 `/display`, `/admin/day`, `/capabilities`도 등록했습니다. 최상위 `/health`에는 연결된 시설을 표시합니다.
 

@@ -5,3 +5,6 @@ verify_jwt = false
 verify_jwt = false
 [functions.subway-arrivals]
 verify_jwt = false
+
+[functions.yeouido-weather]
+verify_jwt = false
