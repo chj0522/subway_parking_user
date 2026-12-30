@@ -7,7 +7,7 @@
 from datetime import date, datetime
 
 from fastapi import APIRouter, HTTPException
-from .service import SEOUL, STATION_LINE_ID, forecast_day, get_predictor, slot_metadata
+from .service import SEOUL, STATION_LINE_ID, forecast_day, model_info, slot_metadata
 
 router = APIRouter(prefix="/api/gangnam-2/weekend")
 
@@ -26,7 +26,7 @@ def day_data(day: date):
     slots = [{**slot_metadata(day, row["time_slot"]),
               "prediction": [row["boarding"], row["alighting"]],
               "actual": None, "prediction_available": True, "actual_available": False,
-              "display_source": "model"} for row in prediction["rows"]]
+              "display_source": "admin_published"} for row in prediction["rows"]]
     return {"date": day.isoformat(), "station_line_id": STATION_LINE_ID,
             "station": "강남", "line": "2호선", "day_type": prediction["day_group"],
             "slots": slots, "totals": prediction["totals"], "model_version": prediction["model_version"],
@@ -38,7 +38,7 @@ def day_data(day: date):
 @router.get("/capabilities")
 def capabilities():
     try:
-        info = get_predictor().model_info()
+        info = model_info("weekend")
     except (FileNotFoundError, RuntimeError, ValueError) as exc:
         raise HTTPException(503, f"모델을 사용할 수 없습니다: {exc}") from exc
     return {"station_line_id": STATION_LINE_ID, "weekday_supported": False,

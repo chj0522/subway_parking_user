@@ -1,3 +1,14 @@
+## 사용자 서버의 관리자 예측 조회
+
+사용자 서버의 평일·주말 API는 모델을 실행하지 않고, 인접한
+`Subway_Parking_admin/view/data/gangnam-2` 폴더의 `manifest.json`과 날짜별 JSON을 읽습니다.
+관리자가 기존 `station_2line_subway.export_static`으로 내보낸 결과가 필요합니다.
+폴더가 다른 위치라면 서버 환경변수 `GANGNAM_ADMIN_DATA_DIR`에 해당 데이터 폴더의 절대 경로를 지정하세요.
+
+`/web/`로 접속한 화면은 같은 서버의 API를 조회합니다. 별도 정적 호스팅은 기존 정적 파일 모드를 사용합니다.
+게시되지 않은 날짜·날짜 유형은 422, 파일 누락·손상은 503을 반환합니다.
+기존 `/predict`, `/day`, `/display`, `/capabilities` 주소와 19개 시간대 응답은 유지합니다.
+
 <!--
 작업일 - 2026년 12월 29일 화요일
 작업자 - 양태건

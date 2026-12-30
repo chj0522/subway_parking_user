@@ -7,28 +7,26 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
-from functools import lru_cache
 from zoneinfo import ZoneInfo
 
-from .predictor import GangnamWeekendPredictor
+import sys
+from pathlib import Path
+
+# Support both the integrated server and standalone app.main execution.
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from station_2line_subway.published import forecast, model_info
+
+SCOPE = "weekend"
 
 SEOUL = ZoneInfo("Asia/Seoul")
 STATION_LINE_ID = "gangnam-2"
 TIME_SLOTS = ("06시이전",) + tuple(f"{hour:02d}-{hour + 1:02d}시" for hour in range(6, 24))
 
 
-# 학습된 모델을 한 번 로드해 요청 간에 재사용합니다.
-@lru_cache(maxsize=1)
-def get_predictor() -> GangnamWeekendPredictor:
-    return GangnamWeekendPredictor()
-
-
-# 추론 결과를 날짜별 행·합계 및 모델 식별 정보로 구성합니다.
 def forecast_day(day: date) -> dict:
-    payload = get_predictor().predict(day.isoformat())
-    payload["station_line_id"] = STATION_LINE_ID
-    payload["model_scope"] = "주말·공휴일"
-    return payload
+    return forecast(day, SCOPE)
+
+
 # 합산 시간대와 개별 한 시간 구간을 구분해 시각 정보를 만듭니다.
 def slot_metadata(day: date, slot: str) -> dict:
     if slot not in TIME_SLOTS:
