@@ -51,12 +51,12 @@ async function loadGangnamDay(day, refresh = false) {
     if (day !== dateToday) return;
     gangnamSlots = new Map(payload.slots.map(slot => [slot.time_slot === "06시이전" ? "early" : slot.hour * 60, slot]));
     gangnamDayType = payload.day_type;
-    gangnamStatus = `${day} · ${payload.day_type} · 2호선 모델 연결됨`;
+    gangnamStatus = `${day} · ${payload.day_type} · 2호선 ${payload.source === "frozen_model_static_export" ? "정적 모델 예측" : "모델 연결됨"}`;
   } catch (error) {
     if (day !== dateToday) return;
     gangnamSlots = new Map();
     gangnamDayType = "";
-    gangnamStatus = error.name === "TypeError" ? "2호선 서버에 연결할 수 없습니다. 통합 서버 8001번 포트를 확인해 주세요." : error.message;
+    gangnamStatus = error.name === "TypeError" ? "2호선 정적 예측 파일을 읽을 수 없습니다. 배포 파일과 네트워크를 확인해 주세요." : error.message;
   }
   render();
 }

@@ -81,3 +81,7 @@ Supabase 기반 지하철·주차 예측, 문의·오류 신고, 공지 조회 �
 ## GitHub Pages와 Supabase 배포
 
 3D 지도의 실시간 조회는 Supabase Edge Functions를 호출합니다. 배포와 인증키 설정은 [Supabase 배포 안내](supabase/README.md)를 참고합니다. 함수 배포 전에는 실시간 정보를 조회할 수 없습니다.
+
+## 강남역 2호선 정적 배포
+
+2호선은 로컬 Python API 대신 확정 모델의 사전 계산 결과를 읽습니다. 2025~2027년 전체 1,095일·20,805개 시간대를 포함합니다. 화면 개편과 즐겨찾기·3D 시뮬레이션은 유지했습니다. [GitHub Pages 배포 안내](PAGES_DEPLOYMENT.md)를 참고하세요.
