@@ -33,6 +33,12 @@
     return data;
   }
   async function model(line, day, hour) {
+    if(line.id==="yeouido-5"){
+      const data=await yeouidoData(day);
+      const value=data.slots.find(slot=>slot.hour===hour)?.line5_display_prediction;
+      if(value)return value;
+      throw new Error("해당 시간의 5호선 게시 예측이 없습니다.");
+    }
     const published = await rows("station_latest_prediction", day);
     const existing = published.filter(item => item.station_line_id === line.id && minute(item.target_at) === hour * 60)
       .sort((a,b)=>Date.parse(b.generated_at)-Date.parse(a.generated_at))[0];
@@ -42,8 +48,9 @@
   }
   // GitHub Pages에서도 공개 DB에 게시된 실측·예측을 직접 조회합니다.
   async function yeouidoData(day) {
-    const [forecasts, actuals] = await Promise.all([
-      rows("station_latest_prediction", day), rows("station_actual", day)
+    const [forecasts, actuals, estimates] = await Promise.all([
+      rows("station_latest_prediction", day), rows("station_actual", day),
+      rows("yeouido_line5_estimates", day, "station_line_id,target_at,generated_at,model_version,boarding,alighting,reference_anchor,reference_through,weather_source,temperature,feels_like")
     ]);
     const index = list => {
       const result = new Map();
@@ -56,7 +63,7 @@
       }
       return result;
     };
-    const predictions = index(forecasts), observed = index(actuals);
+    const predictions = index(forecasts), observed = index(actuals), estimated = index(estimates);
     const pair = row => row && Number.isFinite(row.boarding) && Number.isFinite(row.alighting)
       ? [row.boarding, row.alighting] : null;
     const combine = (left, right) => left && right ? left.map((value, i) => value + right[i]) : null;
@@ -67,11 +74,12 @@
       const actualFive = pair(observed.get("yeouido-5:" + stamp));
       const actualNine = pair(observed.get("yeouido-9:" + stamp));
       const prediction = combine(five, nine), actual = combine(actualFive, actualNine);
-      const line5Display = five;
+      const line5Display = five || pair(estimated.get("yeouido-5:" + stamp));
       const display = combine(line5Display, nine) || line5Display || nine;
-      const source = prediction ? "prediction" : display ? "partial" : "missing";
+      const source = prediction ? "prediction" : line5Display && !five ? "estimate" : display ? "partial" : "missing";
       return {hour, prediction, actual, display_prediction: display,
         line5_prediction: five, line5_display_prediction: line5Display, line9_prediction: nine,
+        line5_reference: five ? null : estimated.get("yeouido-5:" + stamp) || null,
         line5_actual: actualFive, line9_actual: actualNine,
         line9_prediction_available: Boolean(nine), line9_actual_available: Boolean(actualNine),
         display_source: source,
