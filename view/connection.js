@@ -6,8 +6,8 @@ window.TRANSIT_CONFIG = {
   supabasePublishableKey: "sb_publishable_hnMSiKYox1x5ZFuh8VoIWQ_yOkYP_LB",
   modelApiUrl: "",
   yeouidoApiUrl: "",
-  gangnamApiUrl: "",
-  gangnamSource: "static",
+  gangnamApiUrl: location.pathname.startsWith("/web/") ? location.origin : "",
+  gangnamSource: location.pathname.startsWith("/web/") ? "api" : "static",
   gangnamDataUrl: new URL("./data/gangnam-2/", document.currentScript.src).href,
   captchaSiteKey: "",
 };

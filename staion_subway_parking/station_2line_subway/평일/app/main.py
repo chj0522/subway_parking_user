@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
-from .service import SEOUL, STATION_LINE_ID, forecast_day, get_predictor, slot_metadata
+from .service import SEOUL, STATION_LINE_ID, forecast_day, model_info as published_model_info, slot_metadata
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 app = FastAPI(title="강남역 2호선 평일 승하차 예측", version="1.0.0")
@@ -43,28 +43,17 @@ def checked_forecast(day: Date) -> dict:
         raise HTTPException(503, f"모델을 사용할 수 없습니다: {exc}") from exc
 
 
-# 모델 로딩 상태와 지원 날짜 범위를 조회합니다.
 @model_router.get("/health")
 def health():
-    try:
-        predictor = get_predictor()
-    except (FileNotFoundError, RuntimeError, ValueError) as exc:
-        return JSONResponse(status_code=503, content={"status": "not_ready", "station_line_id": STATION_LINE_ID,
-                                                    "detail": str(exc)})
-    return {"status": "ok", "station": "강남", "line": "2호선", "station_line_id": STATION_LINE_ID,
-            "model_version": predictor.model_info()["model_version"],
-            "available_models": {"weekend_and_holiday": False, "weekday": True},
-            "calendar_start": predictor.model_info()["calendar_start"],
-            "calendar_end": predictor.model_info()["calendar_end"]}
+    info = published_model_info("weekday")
+    return {"status": "ok", "station": "강남", "line": "2호선",
+            "station_line_id": STATION_LINE_ID, "mode": "read_only",
+            "calendar_start": info["calendar_start"], "calendar_end": info["calendar_end"]}
 
 
-# 학습 설정과 입력·달력 정보를 반환합니다.
 @model_router.get("/model")
 def model_info():
-    try:
-        return get_predictor().model_info()
-    except (FileNotFoundError, RuntimeError, ValueError) as exc:
-        raise HTTPException(503, f"모델을 사용할 수 없습니다: {exc}") from exc
+    return published_model_info("weekday")
 
 
 # 날짜 전체의 19개 시간대 예측을 반환합니다.
