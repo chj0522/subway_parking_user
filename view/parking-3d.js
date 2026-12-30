@@ -11,21 +11,24 @@
     return;
   }
   const scene = new T.Scene();
-  scene.background = new T.Color(0x82cce6);
+  scene.background = new T.Color(0x071521);
   const camera = new T.OrthographicCamera(-660,660,384,-384,1,4000);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const sun = new T.DirectionalLight(0xfff3d9,2.2);
+  const sun = new T.DirectionalLight(0xfff3d9,2.9);
   sun.position.set(-480,850,350);
   sun.castShadow = true;
   Object.assign(sun.shadow.camera,{left:-820,right:820,top:820,bottom:-820,near:10,far:2200});
   sun.shadow.mapSize.set(2048,2048);
   sun.shadow.bias = -0.00025;
   sun.shadow.normalBias = 0.55;
-  scene.add(sun,new T.HemisphereLight(0xffffff,0xc7daff,1.9));
+  scene.add(sun,new T.HemisphereLight(0xffffff,0x7899b7,1.15));
 
   // Batch repeated solids by geometry. Local coordinates follow each lot or street.
   const cube = new T.BoxGeometry();
@@ -112,7 +115,7 @@
       }
     }
   }
-  block(0,-14,0,3400,4,3400,0x48b9d5);
+  block(0,-14,0,3400,4,3400,0x154f68);
   const land=new T.Shape(bank.map(p=>new T.Vector2(p.x,-p.z)));
   land.lineTo(1700,-1550);
   land.lineTo(-1700,-1550);
@@ -132,12 +135,12 @@
   });
   land.holes.push(new T.Path(opening));
   const island=new T.Mesh(new T.ExtrudeGeometry(land,{depth:13,bevelEnabled:false}),
-    new T.MeshLambertMaterial({color:0xd9e3df}));
+    new T.MeshLambertMaterial({color:0x516b78}));
   island.rotation.x=-Math.PI/2;
   island.position.y=-13;
   island.receiveShadow=true;
   scene.add(island);
-  ribbon(bank.map(p=>p.clone().add(new T.Vector3(0,0,34))),72,.25,0x9bd579);
+  ribbon(bank.map(p=>p.clone().add(new T.Vector3(0,0,34))),72,.25,0x478a73);
   ribbon(bank,5,.5,0xfff1d3);
   ribbon(bank.map(p=>p.clone().add(new T.Vector3(0,0,14))),6,.6,0xffefcf);
   for(let i=1;i<bank.length;i++) {
@@ -149,14 +152,14 @@
     }
   }
   for(let i=0;i<155;i++)
-    block(i*197%1800-900,-11.6,-165-i*89%650,9+i%21,.35,1.8,0xa5e4f0,.08);
+    block(i*197%1800-900,-11.6,-165-i*89%650,9+i%21,.35,1.8,0x62aac6,.08);
   const bam=mapPoint(314,-84);
   solid(crown,bam.x,-12,bam.z,208,17,55,0x83bd65,-.15);
   for(let i=0;i<39;i++) tree(bam.x-158+i*8,bam.z+Math.sin(i*8)*19+23-i*1.2,9+i%6,-3);
   const tributary=mapPath([[-141,25],[-140,220],[-130,326],[-40,411],
     [94,502],[224,586],[370,614],[505,611],[674,559],[704,509],[703,474]]);
   ribbon(tributary.slice(0,-1),83,.36,0x9dce85);
-  ribbon(tributary,49,.48,0x58b6ce);
+  ribbon(tributary,49,.48,0x215c74);
   avenue(riverside,22,1.6);
   const westApproach=[mapPoint(64,196),tunnelPoint(-end)];
   const eastApproach=[tunnelPoint(end),mapPoint(236,419),mapPoint(312,542)];
@@ -227,7 +230,7 @@
     [78.65,409.81],[78.1,409.92],[77.4,409.81]
   ]);
   const parkShape=new T.Shape(park.map(p=>new T.Vector2(p.x,-p.z)));
-  const lawn=new T.Mesh(new T.ShapeGeometry(parkShape),new T.MeshLambertMaterial({color:0x8dcc79}));
+  const lawn=new T.Mesh(new T.ShapeGeometry(parkShape),new T.MeshLambertMaterial({color:0x407c66}));
   lawn.rotation.x=-Math.PI/2;
   lawn.position.y=2;
   lawn.receiveShadow=true;
@@ -820,7 +823,7 @@
   const controls=document.createElement("div");
   controls.className="scene-tools";
   frame.append(controls);
-  let yaw=0,pitch=.88,zoom=1,drag;
+  let yaw=-.12,pitch=.73,zoom=1,drag;
   const center=new T.Vector3();
   function draw() {
     hideName();
@@ -966,4 +969,5 @@
   visibility.observe(frame);
   observer.observe(frame);
   resize();
+  window.StationTheme?.bindScene(scene,renderer,camera,{0x154f68:0x48b9d5,0x516b78:0xd9e3df,0x478a73:0x9bd579,0x62aac6:0xa5e4f0,0x215c74:0x58b6ce,0x407c66:0x8dcc79});
 })();

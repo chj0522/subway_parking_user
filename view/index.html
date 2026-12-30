@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Station &amp; Parking — 도시의 흐름을 연결하다</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="portal.css?v=20261230-home-shortcuts" />
+    <link rel="stylesheet" href="themes.css" />
+    <script src="navigation.js" defer></script>
+    <script src="portal.js?v=20261230-home-shortcuts" defer></script>
+      <link rel="stylesheet" href="favorites.css?v=20261230-parking-stars" />
+    <script src="favorites.js?v=20261230-parking-stars" defer></script>
+</head>
+  <body class="portal">
+    <header class="portal-header">
+      <a class="wordmark" href="index.html">S<span>●</span>P <small>STATION &amp; PARKING</small></a>
+      <nav class="portal-nav" aria-label="주요 메뉴"></nav>
+      <a class="about-link" href="notices.html">공지사항 ↗</a>
+    </header>
+    <main>
+      <section class="destinations home-main" id="destinations" aria-labelledby="home-title">
+        <div class="home-intro">
+          <div class="home-title">
+            <p class="kicker">A NEW PERSPECTIVE ON YOUR CITY</p>
+            <h1 id="home-title">CONNECT<br />YOUR NEXT MOVE<span>.</span></h1>
+          </div>
+          <div class="home-description">
+            <p class="intro-description">도시의 흐름을 읽고, 다음 이동을 연결하다.<br />서울의 지하철과 주차장을 새로운 시선으로 만나보세요.</p>
+            <p class="home-location">REPUBLIC OF KOREA <span>/</span> SEOUL</p>
+          </div>
+        </div>
+        <div class="collection-top">
+          <span class="service-selection-label">SELECT YOUR SERVICE <small>02</small></span>
+          <span>DRAG OR SCROLL TO EXPLORE ↔</span>
+        </div>
+        <div class="destination-track" aria-label="서비스 선택 카드"></div>
+        <div class="collection-bottom">
+          <span id="collection-count">01 — 02</span>
+          <div class="track-progress"><i></i></div>
+          <div><button id="previous" aria-label="이전 서비스">←</button><button id="next" aria-label="다음 서비스">→</button></div>
+        </div>
+      </section>
+    </main>
+    <footer class="portal-footer">
+      <span>SEOUL IN MOTION</span>
+      <div class="footer-support"><a href="contact.html">문의</a><a href="notices.html">공지사항</a><a href="bug-report.html">오류 신고</a></div>
+      <span><i></i> CONNECTED TO YOUR CITY</span>
+    </footer>
+  </body>
+</html>

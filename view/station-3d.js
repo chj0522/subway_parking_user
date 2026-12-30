@@ -5,13 +5,14 @@
   let renderer;
   try{renderer=new T.WebGLRenderer({antialias:true});}catch{status.textContent="WebGL을 지원하는 브라우저가 필요합니다.";return;}
   const scene=new T.Scene();
-  scene.background=new T.Color(0xbad6df);
+  scene.background=new T.Color(0x071521);
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-  scene.add(new T.HemisphereLight(0xffffff,0x48617c,2.7));
-  const sun=new T.DirectionalLight(0xffffff,2);sun.position.set(-300,700,300);sun.castShadow=true;
+  scene.add(new T.HemisphereLight(0xffffff,0x354964,1.45));
+  const sun=new T.DirectionalLight(0xffeed7,2.8);sun.position.set(-300,700,300);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-650,right:650,top:650,bottom:-650,near:1,far:1800});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.6;scene.add(sun);
   const camera=new T.OrthographicCamera(-650,650,390,-390,1,2000);
-  camera.position.set(380,650,720);camera.lookAt(0,0,0);
+  camera.position.set(380,540,720);camera.lookAt(0,0,0);
   const frame=document.createElement("div");frame.className="park-scene";host.replaceChildren(frame);
   frame.append(renderer.domElement);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -21,8 +22,8 @@
     const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));
     m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;
   }
-  box(scene,0,-14,0,1200,19,850,0x879d8b);
-  box(scene,0,-25,0,1220,7,870,0x536f6d);
+  box(scene,0,-14,0,1200,19,850,0x263e4a);
+  box(scene,0,-25,0,1220,7,870,0x102431);
   const toWorld=([x,y])=>new T.Vector3(x-500,0,y-300);
   function routePath(points,color,width=7) {
     const vertices=points.map(toWorld);
@@ -306,7 +307,7 @@
   legend.textContent="기존 개략 노선도 기준 · 2호선 순환선 / 신분당선 / 여의도 5·9호선";
   let yaw=.48,zoom=1,drag;
   function view(){
-    camera.position.set(Math.sin(yaw)*1000,650,Math.cos(yaw)*1000);
+    camera.position.set(Math.sin(yaw)*1000,540,Math.cos(yaw)*1000);
     camera.lookAt(0,0,0);camera.zoom=zoom;camera.updateProjectionMatrix();
   }
   const tools=document.createElement("div");tools.className="scene-tools";frame.append(tools);
@@ -358,4 +359,5 @@
   refresh();setInterval(refresh,20000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)refresh();});
   animate();
+  window.StationTheme?.bindScene(scene,renderer,camera,{0x263e4a:0xa9bdb0,0x102431:0x647e7e});
 })();

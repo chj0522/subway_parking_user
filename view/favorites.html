@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>즐겨찾기 | Station &amp; Parking</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="portal.css" />
+    <link rel="stylesheet" href="themes.css" />
+    <link rel="stylesheet" href="favorites.css?v=20261230-parking-stars" />
+    <script src="navigation.js" defer></script>
+    <script src="favorites.js?v=20261230-parking-stars" defer></script>
+  </head>
+  <body data-screen="favorites" data-theme="dark">
+    <header><div class="shell top"><a class="brand" href="index.html">Station &amp; Parking</a></div></header>
+    <div class="shell layout contact-layout">
+      <main>
+        <div class="hero favorites-hero">
+          <div><div class="eyebrow">YOUR PLACES / ONE STEP CLOSER</div><h1>즐겨찾기<span>.</span></h1><p>자주 가는 곳을 저장하고, 필요한 예측 화면으로 바로 이동하세요.</p></div>
+          <span class="favorites-local-note">이 브라우저에 저장됩니다</span>
+        </div>
+        <section class="favorites-saved-section" aria-labelledby="favorites-saved-title">
+          <div class="favorites-section-heading"><h2 id="favorites-saved-title">저장한 장소 <span id="favorites-total">0</span></h2><div class="favorites-filters" role="group" aria-label="즐겨찾기 종류"><button type="button" data-favorite-filter="all" aria-pressed="true">전체 <span>0</span></button><button type="button" data-favorite-filter="station" aria-pressed="false">지하철 <span>0</span></button><button type="button" data-favorite-filter="parking" aria-pressed="false">주차장 <span>0</span></button></div></div>
+          <div id="favorites-list" class="favorites-grid"></div>
+          <div id="favorites-empty" class="favorites-empty" hidden>
+            <span class="favorites-empty-icon" aria-hidden="true">☆</span>
+            <h3 id="favorites-empty-title">자주 가는 곳을 저장해 보세요</h3>
+            <p id="favorites-empty-description">아래 장소의 별을 누르면 이곳에서 바로 열 수 있습니다.</p>
+            <a href="#favorite-catalog">장소 둘러보기 <span aria-hidden="true">↓</span></a>
+          </div>
+        </section>
+        <section class="favorites-catalog-section" id="favorite-catalog" aria-labelledby="favorites-catalog-title">
+          <div class="favorites-section-heading"><div><div class="eyebrow">ADD YOUR NEXT STOP</div><h2 id="favorites-catalog-title">장소 추가</h2></div><p>별을 눌러 즐겨찾기에 저장하세요.</p></div>
+          <div id="favorites-catalog" class="favorites-grid favorites-catalog-grid"></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

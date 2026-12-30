@@ -65,7 +65,7 @@ class IntegratedLine2Test(unittest.TestCase):
     def test_web_entry_and_static_files(self):
         response = self.client.get("/", follow_redirects=False)
         self.assertEqual(response.status_code, 307)
-        self.assertEqual(response.headers["location"], "/web/station.html?target=0")
+        self.assertEqual(response.headers["location"], "/web/index.html")
         page = self.client.get("/web/station.html")
         self.assertEqual(page.status_code, 200)
         self.assertIn("gangnam-api.js", page.text)

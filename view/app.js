@@ -210,39 +210,6 @@ function refreshArrivals() {
   }
 }
 
-function stationScene(boarding, alighting) {
-  const colors = ['#ef8b67', '#e9c454', '#6ab3dc', '#8c80cd', '#5db49a'];
-  const waitingCount = Math.round(boarding / 350);
-  const exitingCount = Math.round(alighting / 350);
-  const doors = [30, 70];
-  const waiting = Array.from({ length: waitingCount }, (_, index) => {
-    const door = doors[index % 2];
-    const side = Math.floor(index / 2) % 2 === 0 ? -1 : 1;
-    const position = Math.floor(index / 4);
-    const column = position % 2;
-    const row = Math.floor(position / 2);
-    const x = door + side * (6 + column * 3.5);
-    const y = 26 + row * 23;
-    return `<span class="person waiting-person" style="left:${x}%;top:${y}px;--shirt:${colors[index % colors.length]};--delay:${index * -0.17}s"></span>`;
-  }).join("");
-  const exiting = Array.from({ length: exitingCount }, (_, index) => {
-    const door = doors[index % 2];
-    const duration = 7 + (index % 3) * 0.8;
-    return `<span class="person exiting-person" style="left:${door}%;--shirt:${colors[(index + 2) % colors.length]};--exit-x:${door === 30 ? 54 : 14}cqw;--duration:${duration}s;--delay:${-index * duration / Math.max(1, exitingCount)}s"></span>`;
-  }).join("");
-  return `<div class="station-scene" aria-hidden="true">
-    <div class="rail"></div>
-    <div class="train"><div class="train-window"></div><div class="train-door open"></div><div class="train-window"></div><div class="train-door open"></div><div class="train-window"></div></div>
-    <div class="platform"><div class="safety-line"></div>
-      <div class="queue-zone first-left"></div><div class="queue-zone first-right"></div><div class="queue-zone second-left"></div><div class="queue-zone second-right"></div><div class="door-aisle first-aisle"></div><div class="door-aisle second-aisle"></div>
-      <div class="exit-path"></div>
-      <div class="stairs">▤</div>
-      ${waiting}${exiting}
-      <div class="platform-sign">출구 →</div>
-    </div>
-  </div>
-  <div class="scene-legend"><span><i class="waiting-dot"></i>승차 대기 ${waitingCount}명 표현</span><span><i class="exiting-dot"></i>하차 이동 ${exitingCount}명 표현</span></div>`;
-}
 // Visual preview only, used while parking forecasts are unavailable.
 function parkingPreview(minute, index, capacity) {
   const anchors = [[0,.92],[480,.29],[720,.65],[1080,.18],[1260,.84],[1440,.92]];
@@ -252,25 +219,6 @@ function parkingPreview(minute, index, capacity) {
   const progress = end === start ? 0 : (minute-start)/(end-start);
   const ratio = Math.max(0, Math.min(1, startRatio+(endRatio-startRatio)*progress+(index===1?.03:0)));
   return Math.round(capacity*ratio);
-}
-function parkingScene(available, capacity, previousAvailable) {
-  const spaceCount = 24;
-  const freeSpaces = Math.round(available / capacity * spaceCount);
-  const previousFree = previousAvailable === null ? freeSpaces : Math.round(previousAvailable / capacity * spaceCount);
-  const colors = ['#d75d49','#4d91c9','#f4e5c6','#e5a534','#91a6a9','#668574'];
-  const spaces = Array.from({ length: spaceCount }, (_, index) => {
-    const rank = index * 7 % spaceCount;
-    const occupied = rank >= freeSpaces;
-    const previouslyOccupied = rank >= previousFree;
-    const change = occupied === previouslyOccupied ? "" : occupied ? " arriving" : " departing";
-    const direction = index < 12 ? 1 : -1;
-    const column = index % 12;
-    const turn = direction * -90;
-    const delay = Math.min(0.35, (index % 6) * 0.055);
-    const car = `<span class="car${change}" style="--car:${colors[index % colors.length]};--direction:${direction};--column:${column};--turn:${turn}deg;--car-delay:${delay}s"><i></i></span>`;
-    return `<div class="space">${!occupied ? '<span class="empty-space">P</span>' : ''}${occupied || previouslyOccupied ? car : ''}</div>`;
-  });
-  return '<div class="lot-scene" aria-hidden="true"><div class="lot-edge"><span>🌳</span><span>🌳</span><span>🌳</span></div><div class="spaces">' + spaces.slice(0,12).join("") + '</div><div class="driveway"><span class="road-gate">입구 →</span><span>→</span><span>→</span><span class="road-gate">→ 출구</span></div><div class="spaces">' + spaces.slice(12).join("") + '</div><div class="lot-edge bottom"><span>🌳</span><span>🌳</span><span>🌳</span></div></div>';
 }
 
 const mapTarget = new URLSearchParams(location.search).get("target") === "1" ? "1" : "0";
@@ -323,13 +271,13 @@ function renderParkingOverview() {
   const index = Number(selectedParking);
   const lot = parking[index];
   const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
+  document.querySelector("#parking-overview-title").textContent = lot.name + " 시간대별 현황";
   if (!record) {
     summary.textContent=dataStatus;
     document.querySelector("#parking-chart").replaceChildren();
     return;
   }
   const available = forecastAt(Number(time.value)).parking[index];
-  document.querySelector("#parking-overview-title").textContent = lot.name + " 시간대별 현황";
   summary.innerHTML = [["주차 가능", available], ["예상 주차 차량", record.capacity - available], ["전체 대수", record.capacity]].map(([label, value]) =>
     `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>대</small></strong></div>`
   ).join("");
@@ -349,6 +297,14 @@ function render() {
   renderOverview();
   renderParkingOverview();
   const data = forecastAt(Number(time.value));
+  if (stationCards) {
+    const index=Number(selectedStation), minute=Number(time.value), pair=displayForecast(minute,index);
+    const slot=yeouidoSlots.get(Math.floor(minute/60)*60);
+    const valid=pair.every(value=>Number.isFinite(value)&&value>=0);
+    const demo=index===1&&slot?.display_source==="demo";
+    const referenceTotal=Math.max(0,...Array.from({length:19},(_,i)=>displayForecast((i+5)*60,index)).filter(values=>values.every(value=>Number.isFinite(value)&&value>=0)).map(values=>values[0]+values[1]));
+    window.StationSimulation?.update({index,name:stations[index].name,day:dateToday,minute,boarding:valid?pair[0]:null,alighting:valid?pair[1]:null,referenceTotal,hasPrediction:valid&&!demo,partial:valid&&(index===0?!gangnamForecast(minute).complete:!slot?.line5_display_prediction||!slot?.line9_prediction),estimate:index===1&&slot?.display_source==="estimate",demo});
+  }
   if (stationCards) stationCards.innerHTML = stations.map((station, index) => {
     if (Number(selectedStation) !== index) return "";
     const [boarding, alighting] = displayForecast(Number(time.value),index);
@@ -364,7 +320,7 @@ function render() {
       <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?(yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line5_display_prediction && yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line9_prediction ? "5·9호선 합산" : yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line5_display_prediction ? "5호선" : "9호선"):"2호선·신분당선 합산"}</h3>
       <div class="lines">${station.lines.map(([name, color]) => `<span class="line" style="background:${color}">${name}</span>`).join("")}</div>
       ${index===0?`<p>${escapeMessage(gangnamStatus)}</p><p>${escapeMessage(sinbundangStatus)}</p>${gangnamForecast(Number(time.value)).complete?"<p>2호선과 신분당선의 승차·하차를 각각 더한 인원입니다.</p>":`<p class="demo-data-label">합산 미완료 · ${escapeMessage(gangnamForecast(Number(time.value)).available.join("·"))}만 반영</p>`}`:""}
-      ${index===1&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="estimate"?"<p class=\"demo-data-label\">학습 모델 예측 · 최근 실측 미입력</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}${stationScene(boarding, alighting)}
+      ${index===1&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="estimate"?"<p class=\"demo-data-label\">학습 모델 예측 · 최근 실측 미입력</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}
       <div class="metrics">
         <div class="metric"><div class="label">${index===0&&!gangnamForecast(Number(time.value)).complete?"반영된 노선 승차 인원":"예측 승차 인원"}</div><div class="value">${format(boarding)}<span class="unit">명</span></div></div>
         <div class="metric"><div class="label">${index===0&&!gangnamForecast(Number(time.value)).complete?"반영된 노선 하차 인원":"예측 하차 인원"}</div><div class="value">${format(alighting)}<span class="unit">명</span></div></div>
@@ -409,20 +365,21 @@ function render() {
   if (parkingCards) parkingCards.innerHTML = parking.map((lot, index) => {
     if (Number(selectedParking) !== index) return "";
     const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
-    const hasPrediction = Number.isFinite(record?.available) && Number.isFinite(record?.capacity) && record.capacity > 0;
+    const hasPrediction = Number.isFinite(record?.available) && Number.isFinite(record?.capacity) && record.capacity > 0 && record.available >= 0 && record.available <= record.capacity;
     const capacity = hasPrediction ? record.capacity : lot.capacity;
     const available = hasPrediction ? record.available : parkingPreview(Number(time.value),index,capacity);
+    window.ParkingSimulation?.update({index, name:lot.name, available, capacity, hasPrediction, minute:Number(time.value), day:dateToday});
     const percentage = Math.round(available / capacity * 100);
     const prior = previousParking?.index === index && previousParking.capacity === capacity && previousParking.hasPrediction === hasPrediction ? previousParking.available : null;
     previousParking = { index, available, capacity, hasPrediction };
     const difference = prior === null ? 0 : prior - available;
-    return `<article class="parking-panel"><div class="station-indicator"><span class="station-signal"></span> 선택한 주차장</div>
-      <h3>${lot.name}</h3>
+    return `<article class="parking-panel parking-forecast-summary"><div class="parking-summary-top"><div><div class="station-indicator"><span class="station-signal"></span> 선택한 주차장</div>
+      <h3>${lot.name}</h3></div><div class="parking-primary">
       <div class="label">예측 주차 가능 대수</div>
-      <div class="value parking-value">${format(hasPrediction ? available : null)}<span class="unit">대</span></div>
-      ${hasPrediction ? "" : `<p class="demo-data-label">예측 데이터 미수집 · 예시 차량 배치</p>`}
-      ${parkingScene(available, capacity, prior)}
-      <div class="vehicle-change" role="status">${difference > 0 ? `${hasPrediction ? "입차 예측" : "예시 입차"} ↑ ${format(difference)}대` : difference < 0 ? `${hasPrediction ? "출차 예측" : "예시 출차"} ↓ ${format(-difference)}대` : hasPrediction ? "선택 시간대 주차 현황" : "예시 차량 이동 · 시간대를 변경해 보세요"}</div>
+      <div class="value parking-value">${format(hasPrediction ? available : null)}<span class="unit">대</span></div></div></div>
+      ${hasPrediction ? "" : `<p class="demo-data-label">예측 데이터 미수집 · 아래 시뮬레이션은 예시 점유율을 표시합니다.</p>`}
+
+      <div class="vehicle-change" role="status">${difference > 0 ? `이전 선택 대비 ${hasPrediction ? "예측" : "예시"} 주차 차량 +${format(difference)}대` : difference < 0 ? `이전 선택 대비 ${hasPrediction ? "예측" : "예시"} 주차 차량 −${format(-difference)}대` : hasPrediction ? "선택 시간대 주차 현황" : "아래 시뮬레이션에서 차량 흐름을 확인하세요"}</div>
       <div class="track" role="meter" aria-label="${hasPrediction ? "예상 여유 비율" : "예시 여유 비율"}" aria-valuenow="${percentage}" aria-valuemin="0" aria-valuemax="100"><div class="fill" style="width:${percentage}%"></div></div>
       <div class="detail"><span>${hasPrediction ? "예상 여유" : "예시 여유"} <span class="parking-percentage">${percentage}%</span></span><span>${hasPrediction ? "전체" : "예시 전체"} ${capacity}대</span></div>
     </article>`;
@@ -507,17 +464,4 @@ if (stationCards) {
   loadLiveArrivals();
   setInterval(loadLiveArrivals,30000);
   setInterval(()=>loadDay(dateToday,false).then(render).catch(error=>{dataStatus=error.message;render();}),60000);
-}
-
-const themeToggle = document.querySelector("#theme-toggle");
-if (themeToggle) {
-  function setTheme(theme) {
-    document.body.dataset.theme = theme;
-    themeToggle.checked = theme === "dark";
-    try { localStorage.setItem("station-theme", theme); } catch {}
-  }
-  let savedTheme = "dark";
-  try { if (localStorage.getItem("station-theme") === "light") savedTheme = "light"; } catch {}
-  setTheme(savedTheme);
-  themeToggle.addEventListener("change", () => setTheme(themeToggle.checked ? "dark" : "light"));
 }

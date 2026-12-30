@@ -1,14 +1,6 @@
 const root = document.querySelector("#selection-map");
 const subway = document.body.dataset.screen === "station-map";
 const legend = document.querySelector("#map-legend");
-const theme = document.querySelector("#theme-toggle");
-function setMapTheme(value) {
-  document.body.dataset.theme = value;
-  theme.checked = value === "dark";
-  try { localStorage.setItem("station-theme",value); } catch {}
-}
-try { setMapTheme(localStorage.getItem("station-theme") === "light" ? "light" : "dark"); } catch { setMapTheme("dark"); }
-theme.addEventListener("change",()=>setMapTheme(theme.checked?"dark":"light"));
 const routes = [
   {name:"2호선",color:"#009b62",station:0,line:0,points:[[490,78],[790,78],[850,138],[850,385],[790,445],[550,445],[490,385],[490,78]],target:[690,445]},
   {name:"신분당선",color:"#ae263d",station:0,line:1,points:[[690,275],[690,570]],target:[690,445]},
