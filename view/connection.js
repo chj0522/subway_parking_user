@@ -1,9 +1,13 @@
-// 별도 API 서버를 배포하거나 실행할 때만 주소를 설정하세요.
+// 작업일 - 2026년 12월 30일 수요일
+// 작업자 - 양태건
+// 설명 - 기본 2호선 조회는 정적 모델 결과를 사용하며 별도 API 주소는 필요할 때만 설정합니다.
 window.TRANSIT_CONFIG = {
   supabaseUrl: "https://hbvzouvjissprfzsiqtw.supabase.co",
   supabasePublishableKey: "sb_publishable_hnMSiKYox1x5ZFuh8VoIWQ_yOkYP_LB",
   modelApiUrl: "",
-  yeouidoApiUrl: window.location.pathname.startsWith("/web/") ? window.location.origin : "",
-  gangnamApiUrl: window.location.pathname.startsWith("/web/") ? window.location.origin : "",
+  yeouidoApiUrl: "",
+  gangnamApiUrl: "",
+  gangnamSource: "static",
+  gangnamDataUrl: new URL("./data/gangnam-2/", document.currentScript.src).href,
   captchaSiteKey: "",
 };
