@@ -33,35 +33,17 @@
     return data;
   }
   async function model(line, day, hour) {
-    if(line.external)throw new Error("팀원 5호선 모델은 DB에 게시된 결과로 조회합니다.");
     const published = await rows("station_latest_prediction", day);
-    const existing = published.find(item => item.station_line_id === line.id && minute(item.target_at) === hour * 60);
-    if (existing && Number.isFinite(existing.boarding) && Number.isFinite(existing.alighting)) {
+    const existing = published.filter(item => item.station_line_id === line.id && minute(item.target_at) === hour * 60)
+      .sort((a,b)=>Date.parse(b.generated_at)-Date.parse(a.generated_at))[0];
+    if (existing && Number.isFinite(existing.boarding) && Number.isFinite(existing.alighting))
       return [existing.boarding, existing.alighting];
-    }
-    if (!config.modelApiUrl) throw new Error("해당 시간의 게시 예측이 없습니다.");
-    const out=await Promise.all(["승차","하차"].map(async type=>{
-      const response=await fetch(config.modelApiUrl.replace(/\/$/,"")+"/predict-plus",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({line:line.line,station:line.station,date:day,hour,type}),
-        signal:AbortSignal.timeout(10000)
-      });
-      if(!response.ok) throw new Error("모델 API 요청 실패 ("+response.status+")");
-      const {prediction}=await response.json();
-      if(!Number.isFinite(prediction)||prediction<0)throw new Error("모델 API 예측값 오류");
-      return prediction;
-    }));
-    return out;
+    throw new Error("해당 시간의 게시 예측이 없습니다.");
   }
   // GitHub Pages에서도 공개 DB에 게시된 실측·예측을 직접 조회합니다.
   async function yeouidoData(day) {
-    const [forecasts, actuals, estimates] = await Promise.all([
-      rows("station_latest_prediction", day), rows("station_actual", day),
-      fetch("line5-estimates.json").then(response => {
-        if (!response.ok) throw new Error("5호선 모델 예측 파일 조회 실패");
-        return response.json();
-      }).then(payload => payload.rows.filter(row => date(new Date(row.target_at)) === day))
-        .catch(() => [])
+    const [forecasts, actuals] = await Promise.all([
+      rows("station_latest_prediction", day), rows("station_actual", day)
     ]);
     const index = list => {
       const result = new Map();
@@ -74,7 +56,7 @@
       }
       return result;
     };
-    const predictions = index(forecasts), observed = index(actuals), estimated = index(estimates);
+    const predictions = index(forecasts), observed = index(actuals);
     const pair = row => row && Number.isFinite(row.boarding) && Number.isFinite(row.alighting)
       ? [row.boarding, row.alighting] : null;
     const combine = (left, right) => left && right ? left.map((value, i) => value + right[i]) : null;
@@ -85,10 +67,9 @@
       const actualFive = pair(observed.get("yeouido-5:" + stamp));
       const actualNine = pair(observed.get("yeouido-9:" + stamp));
       const prediction = combine(five, nine), actual = combine(actualFive, actualNine);
-      const fallback = pair(estimated.get("yeouido-5:" + stamp));
-      const line5Display = five || fallback;
+      const line5Display = five;
       const display = combine(line5Display, nine) || line5Display || nine;
-      const source = prediction ? "prediction" : line5Display && !five ? "estimate" : display ? "partial" : "missing";
+      const source = prediction ? "prediction" : display ? "partial" : "missing";
       return {hour, prediction, actual, display_prediction: display,
         line5_prediction: five, line5_display_prediction: line5Display, line9_prediction: nine,
         line5_actual: actualFive, line9_actual: actualNine,

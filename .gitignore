@@ -214,3 +214,4 @@ pyrightconfig.json
 
 # Generated public hosting bundle
 /_site/
+/staion_subway_parking/station_5line_subway/cache/

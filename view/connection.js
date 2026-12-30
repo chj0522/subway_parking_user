@@ -7,7 +7,5 @@ window.TRANSIT_CONFIG = {
   modelApiUrl: "",
   yeouidoApiUrl: "",
   gangnamApiUrl: "",
-  gangnamSource: "static",
-  gangnamDataUrl: new URL("./data/gangnam-2/", document.currentScript.src).href,
   captchaSiteKey: "",
 };

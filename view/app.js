@@ -8,8 +8,8 @@ const stations = [
   { name: "여의도역", lines: [["5호선", "#8854a8"], ["9호선", "#967b3e"]] }
 ];
 const parking = [
-  { name: "한강공원 제1주차장", capacity: 120 },
-  { name: "한강공원 제3주차장", capacity: 180 }
+  { name: "한강공원 제1주차장", capacity: 462 },
+  { name: "한강공원 제3주차장", capacity: 785 }
 ];
 const format = value => value == null ? "—" : Math.round(value).toLocaleString("ko-KR");
 const stationCards = document.querySelector("#stations");
@@ -51,12 +51,12 @@ async function loadGangnamDay(day, refresh = false) {
     if (day !== dateToday) return;
     gangnamSlots = new Map(payload.slots.map(slot => [slot.time_slot === "06시이전" ? "early" : slot.hour * 60, slot]));
     gangnamDayType = payload.day_type;
-    gangnamStatus = `${day} · ${payload.day_type} · 2호선 ${payload.source === "frozen_model_static_export" ? "정적 모델 예측" : "모델 연결됨"}`;
+    gangnamStatus = `${day} · ${payload.day_type} · 2호선 게시 예측`;
   } catch (error) {
     if (day !== dateToday) return;
     gangnamSlots = new Map();
     gangnamDayType = "";
-    gangnamStatus = error.name === "TypeError" ? "2호선 정적 예측 파일을 읽을 수 없습니다. 배포 파일과 네트워크를 확인해 주세요." : error.message;
+    gangnamStatus = error.name === "TypeError" ? "2호선 게시 예측을 조회할 수 없습니다. DB 연결을 확인해 주세요." : error.message;
   }
   render();
 }
@@ -132,7 +132,7 @@ async function previewModel(button) {
   try {
     const previews=await Promise.all(ids.map(async id=>[id,await Transit.model(Transit.lines.find(line=>line.id===id),dateToday,slot/60)]));
     for(const [id,values] of previews)apiStore.set(id+":"+slot,values);
-    dataStatus=window.TRANSIT_CONFIG.modelApiUrl ? "모델 API 미리보기입니다." : "Supabase 게시 예측입니다.";
+    dataStatus="Supabase 게시 예측입니다.";
   } catch(error) {dataStatus=error.message;}
   render();
 }
@@ -320,7 +320,7 @@ function render() {
       <div class="station-indicator"><span class="station-signal"></span> 선택한 역</div><h3>${station.name} ${index===1?(yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line5_display_prediction && yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line9_prediction ? "5·9호선 합산" : yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.line5_display_prediction ? "5호선" : "9호선"):"2호선·신분당선 합산"}</h3>
       <div class="lines">${station.lines.map(([name, color]) => `<span class="line" style="background:${color}">${name}</span>`).join("")}</div>
       ${index===0?`<p>${escapeMessage(gangnamStatus)}</p><p>${escapeMessage(sinbundangStatus)}</p>${gangnamForecast(Number(time.value)).complete?"<p>2호선과 신분당선의 승차·하차를 각각 더한 인원입니다.</p>":`<p class="demo-data-label">합산 미완료 · ${escapeMessage(gangnamForecast(Number(time.value)).available.join("·"))}만 반영</p>`}`:""}
-      ${index===1&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="estimate"?"<p class=\"demo-data-label\">학습 모델 예측 · 최근 실측 미입력</p>":livePreview ? "<p>모델 API 미리보기</p>" : ""}
+      ${index===1&&yeouidoSlots.get(Math.floor(Number(time.value)/60)*60)?.display_source==="estimate"?"<p class=\"demo-data-label\">학습 모델 예측 · 최근 실측 미입력</p>":livePreview ? "<p>게시 예측 조회</p>" : ""}
       <div class="metrics">
         <div class="metric"><div class="label">${index===0&&!gangnamForecast(Number(time.value)).complete?"반영된 노선 승차 인원":"예측 승차 인원"}</div><div class="value">${format(boarding)}<span class="unit">명</span></div></div>
         <div class="metric"><div class="label">${index===0&&!gangnamForecast(Number(time.value)).complete?"반영된 노선 하차 인원":"예측 하차 인원"}</div><div class="value">${format(alighting)}<span class="unit">명</span></div></div>
@@ -366,8 +366,12 @@ function render() {
     if (Number(selectedParking) !== index) return "";
     const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
     const hasPrediction = Number.isFinite(record?.available) && Number.isFinite(record?.capacity) && record.capacity > 0 && record.available >= 0 && record.available <= record.capacity;
-    const capacity = hasPrediction ? record.capacity : lot.capacity;
-    const available = hasPrediction ? record.available : parkingPreview(Number(time.value),index,capacity);
+    if(!hasPrediction){
+      window.ParkingSimulation?.update({index,name:lot.name,available:null,capacity:lot.capacity,hasPrediction:false,minute:Number(time.value),day:dateToday});
+      return '<article class="parking-panel"><h3>'+lot.name+'</h3><div class="metric"><div class="label">예측 주차 가능 대수</div><div class="value">—</div></div><p>선택한 시간의 게시 예측이 없습니다.</p></article>';
+    }
+    const capacity = record.capacity;
+    const available = record.available;
     window.ParkingSimulation?.update({index, name:lot.name, available, capacity, hasPrediction, minute:Number(time.value), day:dateToday});
     const percentage = Math.round(available / capacity * 100);
     const prior = previousParking?.index === index && previousParking.capacity === capacity && previousParking.hasPrediction === hasPrediction ? previousParking.available : null;
