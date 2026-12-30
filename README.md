@@ -80,8 +80,20 @@ Supabase 기반 지하철·주차 예측, 문의·오류 신고, 공지 조회 �
 
 ## GitHub Pages와 Supabase 배포
 
-3D 지도의 실시간 조회는 Supabase Edge Functions를 호출합니다. 배포와 인증키 설정은 [Supabase 배포 안내](supabase/README.md)를 참고합니다. 함수 배포 전에는 실시간 정보를 조회할 수 없습니다.
+3D 지도의 실시간 조회는 Supabase Edge Functions를 호출합니다. 배포와 인증키 설정은 관리자 저장소의 supabase/README.md를 참고합니다. 함수 배포 전에는 실시간 정보를 조회할 수 없습니다.
 
 ## 강남역 2호선 정적 배포
 
 2호선은 로컬 Python API 대신 확정 모델의 사전 계산 결과를 읽습니다. 2025~2027년 전체 1,095일·20,805개 시간대를 포함합니다. 화면 개편과 즐겨찾기·3D 시뮬레이션은 유지했습니다. [GitHub Pages 배포 안내](PAGES_DEPLOYMENT.md)를 참고하세요.
+
+## 관리자 모델 이전 후 구조
+
+예측 모델의 소유 위치는 인접 관리자 저장소 subway_parking_admin/models/facilities입니다. 실행·게시 명령은 관리자 scripts에 있습니다. 사용자 저장소의 staion_subway_parking과 정적 예측 파일은 관리자 쪽으로 이동했습니다. 관리자 실행·게시 명령과 운영 설정은 관리자 README.md의 모델 실행·DB 게시 안내를 참고합니다.
+
+사용자 화면의 station_latest_prediction, station_actual, parking_prediction 조회만 유지하며 모델 API와 정적 추정값을 예측 대체값으로 사용하지 않습니다. 미게시 데이터는 —로 표시합니다. 모델 예측과 별도인 실시간 지도용 Supabase 함수는 계속 사용합니다. 운영 게시·예약 실행은 관리자 환경에서 설정해야 하며, 이 구조 변경 과정에서 운영 예측을 임의 생성·게시하지 않았습니다.
+
+이 절의 구조가 위에 남아 있는 과거 로컬 모델 실행·정적 예측 설명을 대체합니다. 사용자 정적 배포 검사는 python scripts/build_pages.py --check로 실행할 수 있습니다.
+
+## Supabase 함수 소스 이전
+
+함수 소스와 config.toml은 subway_parking_admin/supabase로 이동했습니다. 함수 수정·배포는 관리자 저장소에서 진행합니다. 사용자 앱은 기존 Supabase URL과 공개 키로 DB 및 배포된 함수를 호출합니다. 이미 배포된 함수와 Secrets는 그대로 유지됩니다.

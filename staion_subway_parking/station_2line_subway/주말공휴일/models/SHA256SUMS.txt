@@ -1,8 +1,0 @@
-# 작업일 - 2026년 12월 29일 화요일
-# 작업자 - 양태건
-# 적용 대상 - 주말·공휴일용
-# 설명 - 모델 및 메타데이터의 파일 무결성을 확인합니다.
-
-d75d7380178a596d2a8d39a71256f749b1517bcdb3d82dffe5989809f6fb01cd  README.md
-9487209d0f3e92c27d3bf70fa3d7baee5a7cec8830257ceb9b648e9938e1e8d9  gangnam_weekend_final.joblib
-697e64374ab6a7823d00365561de6d8ee1057a4d10c89c65aaadef65e0be8a08  manifest.json
