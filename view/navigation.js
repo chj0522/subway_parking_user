@@ -8,14 +8,6 @@
   const screen = document.body.dataset.screen || '';
   const selected = screen.startsWith('station') ? 0 : screen.startsWith('parking') ? 1 : -1;
   if (selected >= 0) nav.querySelectorAll('summary')[selected].classList.add('current-service');
-  const favoriteLink=document.createElement('a');
-  favoriteLink.href='favorites.html';
-  favoriteLink.className='favorites-nav-link'+(screen==='favorites'?' current-service':'');
-  favoriteLink.setAttribute('aria-label','즐겨찾기');
-  favoriteLink.title='즐겨찾기';
-  if(screen==='favorites')favoriteLink.setAttribute('aria-current','page');
-  favoriteLink.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3-5.6-3-5.6 3 1.1-6.3L3 9.6l6.2-.9L12 3Z"/></svg><span class="favorite-nav-text">즐겨찾기</span><span class="favorite-count" hidden>0</span>';
-  nav.append(favoriteLink);
   if (!portal) {
     document.body.classList.add('top-navigation');
     window.StationTheme?.sync();
