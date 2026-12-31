@@ -6,7 +6,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>지하철 승하차 예측 | Station &amp; Parking</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20261231-click-chart" />
     <script src="arrival.js?v=20261230" defer></script>
     <script src="connection.js?v=20261230-static" defer></script>
     <script src="transit.js" defer></script>
@@ -14,7 +14,7 @@
     <script src="gangnam-combine.js?v=20261229-2" defer></script>
     <script src="vendor/three.min.js" defer></script>
     <script src="station-simulation.js" defer></script>
-    <script src="app.js?v=20261230-static-flow-arrivals" defer></script>
+    <script src="app.js?v=20261231-click-chart" defer></script>
       <link rel="stylesheet" href="portal.css" />
     <script src="navigation.js" defer></script>
       <link rel="stylesheet" href="themes.css" />
@@ -239,9 +239,10 @@
           <div class="chart-heading">
             <h3>역별 승하차 인원 추이</h3>
             <div class="chart-legend">
-              <span>● 승차</span><span>● 하차</span>
+              <span>● 승차</span><span>● 하차</span><span class="chart-current-legend">● 현재 시간</span><span id="station-chart-time" class="chart-selection-label" aria-live="polite"></span>
             </div>
           </div>
+          <p class="chart-instruction">막대를 선택하면 해당 시간의 예측 정보와 시뮬레이션이 바뀝니다.</p>
           <div id="forecast-chart" class="forecast-chart"></div>
         </section>
 

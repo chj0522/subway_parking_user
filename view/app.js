@@ -262,6 +262,40 @@ function displayForecast(hour,index) {
   const actual=forecastAt(hour).stations[index];
   return actual.every(Number.isFinite) ? actual : index===1 ? yeouidoSlots.get(Math.floor(hour/60)*60)?.display_prediction||[null,null] : actual;
 }
+// 현재 시간 표시와 사용자가 고른 시간 표시를 독립적으로 관리합니다.
+function chartCurrentMinute() {
+  if (dateToday !== Transit.date()) return null;
+  const now = koreaMinute();
+  if (parkingTime) return Math.floor(now / 10) * 10;
+  if (Number(selectedStation) === 0 && now < 360) return 300;
+  return now >= 300 ? Math.floor(now / 60) * 60 : null;
+}
+function chartSlot(minute, label, description, bars) {
+  const current = minute === chartCurrentMinute();
+  const selected = minute === Number(time.value);
+  return `<button type="button" class="chart-group${current ? ' current' : ''}${selected ? ' selected' : ''}" data-minute="${minute}" aria-pressed="${selected}" aria-label="${escapeMessage(label + ' · ' + description + (current ? ' · 현재 시간' : ''))}"><span class="bars" aria-hidden="true">${bars}</span><span class="chart-time">${label}</span>${current ? '<span class="chart-now-label">현재</span>' : '<span class="chart-now-label" aria-hidden="true"></span>'}</button>`;
+}
+function chartBar(value, max, className) {
+  if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return '';
+  return `<span class="bar ${className}" style="height:${Math.max(0, Math.min(100, value / max * 100))}%"></span>`;
+}
+function renderChart(chart, markup) {
+  const focused = document.activeElement?.closest('.chart-group');
+  const focusMinute = chart.contains(focused) ? focused.dataset.minute : null;
+  const selectedMinute = time.value;
+  const shouldReveal = chart.dataset.selectedMinute !== selectedMinute;
+  chart.innerHTML = markup;
+  chart.dataset.selectedMinute = selectedMinute;
+  const selected = chart.querySelector('.chart-group.selected');
+  if (shouldReveal && selected) {
+    const offset = selected.getBoundingClientRect().left - chart.getBoundingClientRect().left;
+    if (offset < 0 || offset + selected.offsetWidth > chart.clientWidth) {
+      chart.scrollLeft += offset - (chart.clientWidth - selected.offsetWidth) / 2;
+    }
+  }
+  if (focusMinute !== null) chart.querySelector(`[data-minute="${focusMinute}"]`)?.focus({preventScroll:true});
+}
+
 function renderOverview() {
   const summary = document.querySelector("#summary");
   if (!summary) return;
@@ -284,12 +318,13 @@ function renderOverview() {
   ).join("");
   const hours = Array.from({length: 19}, (_, index) => (index + 5) * 60);
   const max = Math.max(1,...hours.flatMap(totals));
-  document.querySelector("#forecast-chart").innerHTML = hours.map(hour => {
+  document.querySelector("#station-chart-time").textContent = selectedLabel + " 선택";
+  renderChart(document.querySelector("#forecast-chart"), hours.map(hour => {
     const [up, down] = totals(hour);
-    const lineSum = indices[0] === 0 ? gangnamForecast(hour) : null;
-    const sourceLabel = lineSum && !lineSum.complete ? `${lineSum.available.join("·") || "자료 없음"}만 반영 · ` : "";
-    return `<div class="chart-group ${hour === Number(time.value) ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${up / max * 100}%" title="${sourceLabel}${indices[0]===1&&yeouidoSlots.get(hour)?.display_source==="estimate"?"모델 추정 ":""}승차 ${format(up)}명"></div><div class="bar alighting-bar" style="height:${down / max * 100}%" title="${sourceLabel}${indices[0]===1&&yeouidoSlots.get(hour)?.display_source==="estimate"?"모델 추정 ":""}하차 ${format(down)}명"></div></div><span>${indices[0]===0&&hour<360?"06시이전":minuteLabel(hour)}</span></div>`;
-  }).join("");
+    const label = indices[0] === 0 && hour < 360 ? "06시이전" : minuteLabel(hour);
+    return chartSlot(hour, label, `승차 ${format(up)}명 · 하차 ${format(down)}명`,
+      chartBar(up, max, "boarding-bar") + chartBar(down, max, "alighting-bar"));
+  }).join(""));
 }
 
 function renderParkingOverview() {
@@ -299,22 +334,22 @@ function renderParkingOverview() {
   const lot = parking[index];
   const record=parkingStore.get(dateToday)?.get(parkingIds[index]+":"+Math.floor(Number(time.value)/10)*10);
   document.querySelector("#parking-overview-title").textContent = lot.name + " 시간대별 현황";
+  document.querySelector("#parking-chart-time").textContent = minuteLabel(Number(time.value)) + " 선택";
   if (!record) {
-    // 가짜 숫자 대신 "예측 준비 중" 또는 조회 실패 이유를 표시합니다. (신현진, 2026-12-30)
     summary.textContent=dataStatus;
-    document.querySelector("#parking-chart").replaceChildren();
-    return;
+  } else {
+    const available = record.available;
+    summary.innerHTML = [["주차 가능", available], ["정식 면 남은 자리", parkingStatus(record, index).officialLeft], ["예상 주차 차량", record.capacity - available]].map(([label, value]) =>
+      `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>대</small></strong></div>`
+    ).join("");
   }
-  const available = forecastAt(Number(time.value)).parking[index];
-  summary.innerHTML = [["주차 가능", available], ["정식 면 남은 자리", parkingStatus(record, index).officialLeft], ["예상 주차 차량", record.capacity - available]].map(([label, value]) =>
-    `<div class="summary-item"><span>${label}</span><strong>${format(value)}<small>대</small></strong></div>`
-  ).join("");
-  document.querySelector("#parking-chart").innerHTML = Array.from({length: 24}, (_, index) => index * 60).map(hour => {
-    const amount = forecastAt(hour).parking[index];
-    // 예측이 없는 시간은 막대를 그리지 않습니다. (신현진, 2026-12-30)
-    if (amount == null) return `<div class="chart-group" title="예측 없음"><div class="bars"></div><span>${minuteLabel(hour)}</span></div>`;
-    return `<div class="chart-group ${hour === Math.floor(Number(time.value) / 60) * 60 ? 'selected' : ''}"><div class="bars"><div class="bar boarding-bar" style="height:${amount / (parkingStore.get(dateToday)?.get(parkingIds[index]+":"+hour)?.capacity || record.capacity) * 100}%" title="${amount}대"></div></div><span>${minuteLabel(hour)}</span></div>`;
-  }).join("");
+  const dayRows = parkingStore.get(dateToday);
+  renderChart(document.querySelector("#parking-chart"), Array.from({length: 144}, (_, slot) => {
+    const minute = slot * 10;
+    const row = dayRows?.get(parkingIds[index]+":"+minute);
+    return chartSlot(minute, minuteLabel(minute), row ? `예측 주차 가능 ${format(row.available)}대` : "예측 없음",
+      row ? chartBar(row.available, row.capacity, "boarding-bar") : "");
+  }).join(""));
 }
 
 function escapeMessage(message) {
@@ -492,6 +527,13 @@ if (stationDateInput) {
 }
 if (forecastSlider) {
   forecastSlider.addEventListener("input", updateForecastTime);
+  const chart = document.querySelector(parkingTime ? "#parking-chart" : "#forecast-chart");
+  chart?.addEventListener("click", event => {
+    const button = event.target.closest("button[data-minute]");
+    if (!button) return;
+    forecastSlider.value = button.dataset.minute;
+    updateForecastTime();
+  });
   if (parkingTime) {
     refreshParkingNow();
     // 10분마다 새로 읽고, 화면을 닫아 뒀다가 다시 열면 10분이 지났을 때 바로 읽습니다. (신현진, 2026-12-30)
