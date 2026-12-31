@@ -6,13 +6,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>주차 가능 대수 예측 | Station &amp; Parking</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=20261231-click-chart" />
     <script src="arrival.js" defer></script>
     <script src="connection.js" defer></script>
     <script src="transit.js" defer></script>
     <script src="vendor/three.min.js" defer></script>
     <script src="parking-simulation.js" defer></script>
-    <script src="app.js" defer></script>
+    <script src="app.js?v=20261231-click-chart" defer></script>
       <link rel="stylesheet" href="portal.css" />
     <script src="navigation.js" defer></script>
       <link rel="stylesheet" href="themes.css" />
@@ -229,7 +229,8 @@
             <span>예측 데이터</span>
           </div>
           <div id="parking-summary" class="summary-grid"></div>
-          <div class="chart-heading"><h3>시간대별 주차 가능 대수</h3></div>
+          <div class="chart-heading"><h3>시간대별 주차 가능 대수 · 10분 단위</h3><div class="chart-legend"><span class="chart-current-legend">● 현재 시간</span><span id="parking-chart-time" class="chart-selection-label" aria-live="polite"></span></div></div>
+          <p class="chart-instruction">막대를 선택하면 해당 시간의 예측 정보와 시뮬레이션이 바뀝니다.</p>
           <div id="parking-chart" class="forecast-chart"></div>
         </section>
 

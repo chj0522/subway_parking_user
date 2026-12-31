@@ -365,21 +365,47 @@
     sign.corners=[-1,1].flatMap(x=>[-1,1].map(z=>
       group.localToWorld(new T.Vector3(x*width/2,6,z*depth/2))));
     return reading=>{
-      const {capacity,occupied}=reading||{};
-      if(!Number.isInteger(capacity) || capacity<=0 || !Number.isInteger(occupied) ||
-          occupied<0 || occupied>capacity) {
+      const {capacity,occupied,forecast}=reading||{};
+      const available=reading?.available ?? (Number.isInteger(capacity) && Number.isInteger(occupied) ? capacity-occupied : null);
+      if(!Number.isInteger(available) || available<0) {
         sign.availability="주차 정보 확인 불가";
-        return;
+        return false;
       }
-      sign.availability="주차 가능 "+(capacity-occupied).toLocaleString("ko-KR")+"대";
-      const occupancy=occupied/capacity;
-      cars.count=Math.round(occupancy*slots.length)*3;
+      const count=available.toLocaleString("ko-KR");
+      sign.availability=forecast ? "현재 예측 주차 가능 "+count+"대 (실측 미수신)" : "실시간 주차 가능 "+count+"대";
+      // 공식 면수 범위에 맞는 값이 있을 때만 차량 배치를 갱신합니다.
+      if(Number.isInteger(capacity) && capacity>0 && available<=capacity) {
+        cars.count=Math.round((1-available/capacity)*slots.length)*3;
+      }
+      return true;
     };
   }
   const parked=lots.map(parkingLot);
-  const pollParking=watchMapFeed("/parked-cars",60000,readings=>{
-    parked.forEach((update,i)=>update(readings[lots[i].n]));
-    if(activeLot)showTooltip(activeLot.name+" · "+activeLot.availability,lastX,lastY);
+  // 실시간 제공처에 특정 주차장이 누락되면 상세 화면과 동일한 현재 10분 예측을 조회합니다.
+  let parkingRefresh=0;
+  const pollParking=watchMapFeed("/parked-cars",60000,async readings=>{
+    const revision=++parkingRefresh;
+    const missing=lots.filter((lot,i)=>!parked[i](readings[lot.n]) && lot.target!==undefined);
+    const refreshTooltip=()=>{
+      if(activeLot)showTooltip(activeLot.name+" · "+activeLot.availability,lastX,lastY);
+    };
+    refreshTooltip();
+    if(!missing.length)return;
+    try {
+      const now=new Date();
+      const slot=Math.floor(Transit.minute(now)/10)*10;
+      const predictions=await Transit.rows("parking_prediction",Transit.date(now));
+      if(revision!==parkingRefresh)return;
+      for(const lot of missing) {
+        const row=predictions.filter(item=>item.parking_id==="parking-"+lot.n &&
+          Transit.minute(item.target_at)===slot && !item.model_version.startsWith("parking-"))
+          .sort((a,b)=>Date.parse(b.generated_at)-Date.parse(a.generated_at))[0];
+        if(row)parked[lots.indexOf(lot)]({capacity:row.capacity,available:row.available,forecast:true});
+      }
+      refreshTooltip();
+    } catch {
+      // 실측과 해당 시간대 예측 모두 없을 때에는 확인 불가 상태를 유지합니다.
+    }
   });
   // OSM footprint bearings measured clockwise from east in tile space.
   // Transform the direction just like mapPoint, without translating the origin.

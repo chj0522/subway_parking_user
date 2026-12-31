@@ -122,7 +122,7 @@ _parking_next = 0.0
 
 def parse_parking(page):
     """Read available/total spaces from the portal's Yeouido table."""
-    occupied = {}
+    readings = {}
     for row in re.findall(r"<tr\b[^>]*>(.*?)</tr>", page, re.S | re.I):
         cells = [re.sub(r"<[^>]*>|[\s,]", "", cell)
                  for cell in re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S | re.I)]
@@ -132,9 +132,10 @@ def parse_parking(page):
         if not lot or not all(value.isdecimal() for value in cells[3:5]):
             continue
         available, total = map(int, cells[3:5])
-        if 0 <= available <= total and total > 0:
-            occupied[lot[1]] = {"capacity": total, "occupied": total - available}
-    return occupied
+        if total > 0:
+            readings[lot[1]] = {"capacity": total, "available": available,
+                               "occupied": total - available if available <= total else None}
+    return readings
 
 
 @app.get("/parked-cars")

@@ -606,3 +606,18 @@ body[data-theme] .contact-form input,body[data-theme] .contact-form textarea,bod
 }
 .five-line-panel { border-top: 1px solid var(--border); padding-top: 20px; margin-top: 16px; }
 .demo-data-label { grid-column: 1 / -1; padding: 8px 12px; border: 1px solid #d0a750; border-radius: 8px; font-size: 12px; }
+
+/* 클릭 가능한 시간대 그래프: 현재 시간은 초록색, 선택 시간은 테두리로 구분합니다. */
+.forecast-chart button.chart-group { appearance:none; cursor:pointer; background:transparent; font:inherit; font-size:11px; color:var(--muted); flex:1 0 54px; min-width:54px; }
+.forecast-chart button.chart-group:focus-visible { outline:2px solid var(--highlight); outline-offset:-2px; }
+.forecast-chart button.chart-group.selected { border:2px solid #70b9f6; background:#263b56; color:#e7eef9; padding:4px 1px; }
+.forecast-chart button.chart-group.current .boarding-bar { background:#22c55e; }
+.forecast-chart button.chart-group.current .alighting-bar { background:#86efac; }
+.forecast-chart button.chart-group.current .chart-time, .forecast-chart .chart-now-label, .chart-legend .chart-current-legend { color:#22c55e; font-weight:750; }
+.forecast-chart .chart-now-label { min-height:14px; font-size:10px; }
+.forecast-chart button.chart-group .bar { animation:none; }
+#parking-chart button.chart-group { flex:0 0 48px; min-width:48px; }
+.chart-instruction { color:var(--muted); font-size:12px; margin:8px 0 0; }
+.chart-legend .chart-selection-label { color:var(--ink); font-weight:700; }
+html[data-theme="light"] .forecast-chart button.chart-group.selected { border-color:#3177ac; background:#e4eef9; color:#245d8a; }
+html[data-theme="light"] .forecast-chart button.chart-group.current .chart-time, html[data-theme="light"] .forecast-chart .chart-now-label, html[data-theme="light"] .chart-legend .chart-current-legend { color:#16803d; }
